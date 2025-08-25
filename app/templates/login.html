@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - YOLOv8 关键点检测{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkGuard——健康工作的守护者</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        body {
+            background-color: var(--light-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <h2>用户登录</h2>
+        
+        {% if error %}
+        <div class="error-message">
+            {{ error }}
+        </div>
+        {% endif %}
+        
+        <form class="auth-form" method="POST" action="{{ url_for('user.login') }}">
+            <div class="role-selector">
+                <div class="role-option active" id="user-role" onclick="selectRole('user')">普通用户</div>
+                <div class="role-option" id="admin-role" onclick="selectRole('admin')">管理员</div>
+            </div>
+            <input type="hidden" id="login-type" name="login_type" value="user">
+            
+            <div>
+                <label for="username">用户名</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            
+            <div>
+                <label for="password">密码</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            
+            <button type="submit">登录</button>
+        </form>
+        
+        <div class="auth-link">
+            <p>还没有账号？<a href="{{ url_for('user.register') }}">注册新用户</a></p>
+        </div>
+    </div>
+    
+    <script>
+        function selectRole(role) {
+            // 更新选择器的视觉效果
+            document.getElementById('user-role').classList.remove('active');
+            document.getElementById('admin-role').classList.remove('active');
+            document.getElementById(role + '-role').classList.add('active');
+            
+            // 更新隐藏的表单字段
+            document.getElementById('login-type').value = role;
+        }
+    </script>
+</body>
+</html>
+{% endblock %} 

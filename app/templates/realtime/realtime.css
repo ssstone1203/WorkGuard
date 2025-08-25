@@ -1,0 +1,934 @@
+/* 基础样式变量 */
+:root {
+    --primary-color: #4A6FFF;
+    --primary-dark: #3D5CE0;
+    --secondary-color: #444444;
+    --danger-color: #e74c3c;
+    --border-color: #e0e0e0;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+    --bg-color: #ffffff;
+    --content-bg: #f8f9fa;
+}
+
+/* 布局容器 */
+.realtime-container {
+    width: 95%;
+    max-width: 1800px;
+    margin: 20px auto 30px;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 70px);
+    max-height: calc(100vh - 70px);
+    background-color: var(--bg-color);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* 实时信息面板样式 */
+.realtime-info-panel {
+    margin-top: 5px;
+    margin-bottom: 15px;
+    padding: 15px;
+    background-color: #f8f9fa;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    transition: all 0.3s ease;
+}
+
+.realtime-info-panel:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    border-color: rgba(74, 111, 255, 0.2);
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.info-item {
+    text-align: center;
+}
+
+.info-label {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 5px;
+}
+
+.info-value {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--secondary-color);
+}
+
+#eye-status.open, 
+#mouth-status.closed, 
+#shoulders-status.open, 
+#head-status.open {
+    color: #28a745;
+}
+
+#eye-status.closed, 
+#mouth-status.open, 
+#shoulders-status.closed, 
+#head-status.closed {
+    color: var(--danger-color);
+}
+
+/* 疲劳警报已发送状态样式 */
+.info-value.alert-sent {
+    color: #dc3545 !important;
+    font-weight: bold !important;
+    animation: blink-alert 1.5s infinite;
+}
+
+@keyframes blink-alert {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+/* 页面标题 */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 15px 20px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    background: linear-gradient(to right, rgba(74, 111, 255, 0.03), transparent);
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    background-color: white;
+    z-index: 10;
+    border-top-left-radius: var(--radius-md);
+    border-top-right-radius: var(--radius-md);
+}
+
+.page-title {
+    color: var(--secondary-color);
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.back-button {
+    padding: 8px 16px;
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.back-button:hover {
+    background-color: var(--primary-dark);
+}
+
+/* 内容区布局 */
+.content-area {
+    display: flex;
+    gap: 20px;
+    flex: 1;
+    padding: 0 20px 20px 20px;
+    overflow: hidden;
+}
+
+/* 左侧面板 */
+.left-panel-container {
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+    padding-top: 5px;
+    overflow-y: auto;
+    max-height: calc(100vh - 140px);
+    padding-right: 5px;
+}
+
+/* 通用面板样式 */
+.panel {
+    background: var(--bg-color);
+    padding: 15px;
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    width: 100%;
+    border: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+}
+
+.panel:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: rgba(74, 111, 255, 0.3);
+}
+
+.panel h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--secondary-color);
+    font-weight: 600;
+}
+
+/* 表单元素 */
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--secondary-color);
+    font-weight: 500;
+}
+
+.form-control {
+    width: 100%;
+    height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    transition: all 0.2s ease;
+    background-color: #f8f9fa;
+}
+
+.form-control:focus {
+    border-color: rgba(74, 111, 255, 0.5);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(74, 111, 255, 0.1);
+}
+
+.form-control:hover {
+    border-color: rgba(74, 111, 255, 0.3);
+}
+
+/* 按钮样式 */
+.action-button {
+    width: 100%;
+    height: 38px;
+    padding: 8px 12px;
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: all 0.3s ease;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 2px 5px rgba(74, 111, 255, 0.2);
+}
+
+.action-button:hover {
+    background-color: var(--primary-dark);
+    box-shadow: 0 4px 8px rgba(74, 111, 255, 0.3);
+    transform: translateY(-1px);
+}
+
+.action-button:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 3px rgba(74, 111, 255, 0.2);
+}
+
+.action-button:disabled {
+    background-color: #c0c0c0;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+/* 测试按钮样式 */
+.test-button {
+    background-color: #17a2b8;
+    color: white;
+}
+
+.test-button:hover {
+    background-color: #138496;
+}
+
+/* 教程按钮样式 */
+.tutorial-button {
+    background-color: #6f42c1;
+    color: white;
+    margin-top: 8px;
+}
+
+.tutorial-button:hover {
+    background-color: #5a32a3;
+}
+
+/* 测试状态显示 */
+.test-status {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    text-align: center;
+}
+
+.test-status.success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.test-status.error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.stop-button {
+    background-color: var(--danger-color);
+    box-shadow: 0 2px 5px rgba(231, 76, 60, 0.2);
+}
+
+.stop-button:hover {
+    background-color: #c0392b;
+    box-shadow: 0 4px 8px rgba(231, 76, 60, 0.3);
+}
+
+.stop-button:disabled {
+    background-color: #e0b0b0;
+}
+
+/* 视频流区域 */
+.stream-area {
+    flex-grow: 2;
+    background: var(--bg-color);
+    padding: 25px;
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    border: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+    margin-top: 5px;
+    max-height: calc(100vh - 140px);
+}
+
+.stream-area:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: rgba(74, 111, 255, 0.2);
+}
+
+.stream-area h2 {
+    color: var(--secondary-color);
+    margin-top: 0;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 1.5rem;
+}
+
+/* 视频容器 */
+.video-container {
+    flex: 1;
+    min-width: 0;
+    aspect-ratio: 4/3;
+    max-height: 600px;
+    background-color: rgba(0, 0, 0, 0.02);
+    border-radius: var(--radius-md);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+}
+
+#video-element {
+    display: none;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#processed-video {
+    width: 100%;
+    height: 100%;
+    display: none;
+    object-fit: cover;
+    background-color: black;
+}
+
+.info-text {
+    color: #6c757d;
+    text-align: center;
+    font-size: 1.1rem;
+}
+
+/* 状态和加载指示器 */
+.status-area {
+    background-color: var(--bg-color);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    margin-bottom: 10px;
+    padding: 10px;
+    transition: all 0.3s ease;
+}
+
+.status-area:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: rgba(74, 111, 255, 0.2);
+}
+
+.status {
+    font-weight: 500;
+    color: var(--secondary-color);
+    font-size: 14px;
+}
+
+.status.success {
+    color: #28a745;
+}
+
+.status.error {
+    color: var(--danger-color);
+}
+
+.loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 5px solid rgba(0, 0, 0, 0.1);
+    border-top-color: var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    margin-top: -25px;
+    margin-left: -25px;
+    display: none;
+}
+
+/* 加载进度条区域 */
+.loading-progress-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80%;
+    max-width: 400px;
+    text-align: center;
+    display: none;
+    z-index: 100;
+}
+
+.loading-progress-text {
+    color: var(--primary-color);
+    font-size: 16px;
+    margin-bottom: 15px;
+    font-weight: 500;
+}
+
+.loading-progress-bar {
+    width: 100%;
+    height: 8px;
+    background-color: rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.loading-progress-value {
+    position: absolute;
+    height: 100%;
+    background-color: var(--primary-color);
+    left: 0;
+    top: 0;
+    transition: width 0.3s ease;
+    border-radius: 4px;
+}
+
+.loading-progress-percentage {
+    color: var(--primary-color);
+    font-size: 14px;
+    margin-top: 8px;
+    font-weight: 500;
+}
+
+/* 下载结果区域 */
+.download-area {
+    background-color: var(--bg-color);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    display: none;
+    transition: all 0.3s ease;
+    padding: 12px;
+    margin-top: -5px;
+}
+
+.download-area:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: rgba(74, 111, 255, 0.2);
+}
+
+.download-area p {
+    margin-top: 5px;
+    margin-bottom: 10px;
+    font-size: 13px;
+}
+
+.download-area h3 {
+    font-size: 15px;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+}
+
+.download-button {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    background-color: var(--primary-color);
+    color: white;
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    text-align: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 5px rgba(74, 111, 255, 0.2);
+    font-weight: 500;
+}
+
+.download-button:hover {
+    background-color: var(--primary-dark);
+    box-shadow: 0 4px 8px rgba(74, 111, 255, 0.3);
+    transform: translateY(-1px);
+}
+
+.download-button:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 3px rgba(74, 111, 255, 0.2);
+}
+
+/* 疲劳监测区域 */
+.fatigue-display {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.fatigue-value, .fatigue-status {
+    display: flex;
+    align-items: center;
+}
+
+.fatigue-value .label, .fatigue-status .label {
+    margin-right: 5px;
+}
+
+.fatigue-value .value, .fatigue-status .value {
+    font-weight: 500;
+}
+
+.progress-bar {
+    height: 20px;
+    background-color: #f0f0f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress {
+    height: 100%;
+    background-color: #28a745;
+}
+
+.progress-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+}
+
+.progress-labels span {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* 响应式调整 */
+@media (max-width: 1200px) {
+    .content-area {
+        flex-direction: column;
+    }
+
+    .left-panel-container {
+        width: 100%;
+    }
+    
+    .realtime-container {
+        height: auto;
+        min-height: 100vh;
+    }
+}
+
+/* 大屏幕优化 */
+@media (min-width: 1600px) {
+    .realtime-container {
+        max-width: 1900px;
+    }
+    
+    .left-panel-container {
+        width: 250px;
+    }
+    
+    .video-container {
+        height: 850px;
+    }
+}
+
+body {
+    background-color: #f5f5f5;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* 自定义滚动条 */
+.left-panel-container::-webkit-scrollbar,
+.stream-area::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.left-panel-container::-webkit-scrollbar-track,
+.stream-area::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 4px;
+}
+
+.left-panel-container::-webkit-scrollbar-thumb,
+.stream-area::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+}
+
+.left-panel-container::-webkit-scrollbar-thumb:hover,
+.stream-area::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+/* 疲劳提示话语栏样式 */
+.fatigue-tips-panel {
+    margin-bottom: 10px;
+    padding: 15px;
+    background-color: #f8f9fa;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.fatigue-tips-panel:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    border-color: rgba(74, 111, 255, 0.2);
+}
+
+.tips-content {
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.tips-normal {
+    color: #28a745;
+}
+
+.tips-warning {
+    color: #ffc107;
+}
+
+.tips-danger {
+    color: #dc3545;
+}
+
+/* 疲劳警报状态提示样式 */
+.alert-status {
+    font-size: 14px;
+    font-weight: 500;
+    color: #dc3545;
+    margin-top: 8px;
+    padding: 5px;
+    border-radius: 4px;
+    background-color: rgba(220, 53, 69, 0.1);
+    animation: blink-alert 1.5s infinite;
+}
+
+/* 模式切换相关样式 */
+.camera-group {
+    transition: all 0.3s ease;
+}
+
+.camera-group.hidden {
+    display: none;
+}
+
+/* 数据源选择相关样式 */
+.data-source-group {
+    transition: all 0.3s ease;
+    background-color: rgba(74, 111, 255, 0.03);
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(74, 111, 255, 0.1);
+}
+
+.data-source-group label {
+    color: #4A6FFF;
+    font-weight: 500;
+}
+
+.data-source-info {
+    background-color: rgba(74, 111, 255, 0.05);
+    padding: 5px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+/* 传感器数据面板 */
+.sensor-data-panel {
+    margin-top: 20px;
+    padding: 15px;
+    background-color: #f0f5ff;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(74, 111, 255, 0.2);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.sensor-data-panel h3 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(74, 111, 255, 0.2);
+    color: var(--primary-color);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* 手动警报部分 */
+.manual-alert-section {
+    margin-top: 15px;
+    text-align: center;
+    padding: 10px;
+    border-top: 1px solid rgba(74, 111, 255, 0.1);
+    background-color: #f0f5ff;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(74, 111, 255, 0.1);
+}
+
+#manual-alert-btn {
+    max-width: 200px;
+    margin: 0 auto;
+    background-color: #dc3545;
+    transition: all 0.3s ease;
+}
+
+#manual-alert-btn:hover {
+    background-color: #c82333;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);
+}
+
+#manual-alert-btn:active {
+    transform: translateY(1px);
+}
+
+#manual-alert-btn:disabled {
+    background-color: #e0b0b0;
+    transform: none;
+    box-shadow: none;
+}
+
+#manual-alert-status {
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 5px;
+    border-radius: 4px;
+    animation: fade-in 0.3s ease;
+}
+
+@keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* 添加FPS显示相关样式 */
+.fps-display {
+    background-color: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+    padding: 5px 10px;
+    margin: 10px auto 5px;
+    width: fit-content;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+}
+
+.fps-display:hover {
+    background-color: rgba(0, 0, 0, 0.08);
+    border-color: rgba(74, 111, 255, 0.2);
+}
+
+#fps-display {
+    font-size: 18px;
+    font-weight: 700;
+    transition: color 0.3s ease;
+}
+
+/* 视频和指标的容器 */
+.video-metrics-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    margin-bottom: 20px;
+    gap: 15px;
+}
+
+/* 侧边指标面板 */
+.side-metrics-panel {
+    width: 220px;
+    background-color: var(--bg-color);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    overflow-y: auto;
+    max-height: 600px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    transition: all 0.3s ease;
+}
+
+.side-metrics-panel:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: rgba(74, 111, 255, 0.2);
+}
+
+/* 指标分区 */
+.metrics-section {
+    padding-bottom: 15px;
+    margin-bottom: 5px;
+}
+
+.metrics-section:last-child {
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+
+/* 所有指标部分都使用蓝色背景 */
+.metrics-section {
+    background-color: #f0f5ff;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(74, 111, 255, 0.1);
+    padding: 10px;
+    margin-top: 5px;
+}
+
+.metrics-section h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--primary-color);
+    margin-top: 0;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+/* 单个指标项 */
+.metric-item {
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.metric-item .info-label {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 4px;
+}
+
+.metric-item .info-value {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--secondary-color);
+}
+
+/* 添加眼睛和嘴巴状态显示的样式 */
+.info-value-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.status-badge {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 10px;
+    background-color: #f0f0f0;
+    border: 1px solid #ddd;
+}
+
+#eye-status.open, #mouth-status.normal {
+    color: #fff;
+    background-color: #28a745;
+    border-color: #28a745;
+}
+
+#eye-status.closed, #mouth-status.yawning {
+    color: #fff;
+    background-color: #dc3545;
+    border-color: #dc3545;
+}
+
+/* 响应式调整 */
+@media (max-width: 1100px) {
+    .video-metrics-container {
+        flex-direction: column;
+    }
+    
+    .side-metrics-panel {
+        width: 100%;
+        max-height: none;
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    
+    .metrics-section {
+        flex: 1;
+        min-width: 200px;
+        border-bottom: none;
+        border-right: 1px solid var(--border-color);
+        padding-right: 15px;
+        margin-right: 15px;
+    }
+    
+    .metrics-section:last-child {
+        border-right: none;
+        padding-right: 0;
+        margin-right: 0;
+    }
+}

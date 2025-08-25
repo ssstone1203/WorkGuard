@@ -1,0 +1,575 @@
+{% extends "base.html" %}
+
+{% block title %}建议列表 - YOLOv8 关键点检测{% endblock %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>建议列表</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e9f2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+        
+        .list-container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0;
+            animation: fadeIn 0.8s ease;
+        }
+
+        @keyframes fadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding: 20px 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+        }
+
+        .list-title {
+            color: #333;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+            position: relative;
+            padding-left: 15px;
+        }
+
+        .list-title::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 10%;
+            height: 80%;
+            width: 5px;
+            background: linear-gradient(to bottom, #FF9800, #FFC107);
+            border-radius: 10px;
+        }
+
+        .back-button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .back-button::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: all 0.6s ease;
+        }
+
+        .back-button:hover::before {
+            left: 100%;
+        }
+
+        .back-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+            background: linear-gradient(135deg, #2980b9 0%, #1a5276 100%);
+        }
+
+        .back-button:active {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(52, 152, 219, 0.4);
+        }
+
+        .back-button svg {
+            width: 18px;
+            height: 18px;
+            transition: transform 0.3s ease;
+            fill: none;
+            stroke: white;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .back-button:hover svg {
+            transform: translateX(-5px);
+        }
+
+        .create-button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .create-button::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: all 0.6s ease;
+        }
+
+        .create-button:hover::before {
+            left: 100%;
+        }
+
+        .create-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.4);
+            background: linear-gradient(135deg, #F57C00 0%, #E65100 100%);
+        }
+
+        .create-button:active {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(255, 152, 0, 0.4);
+        }
+
+        .create-button svg {
+            width: 18px;
+            height: 18px;
+            transition: transform 0.3s ease;
+        }
+
+        .create-button:hover svg {
+            transform: translateX(5px);
+        }
+
+        .suggestion-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .suggestion-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(0, 0, 0, 0.03);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: cardFadeIn 0.5s forwards;
+        }
+
+        @keyframes cardFadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .suggestion-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            padding: 20px 20px 10px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            position: relative;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #333;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 30px; /* 为操作图标留出空间 */
+        }
+
+        .card-body {
+            padding: 15px 20px;
+            flex: 1;
+        }
+
+        .card-content {
+            color: #555;
+            margin: 0;
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-meta {
+            padding: 10px 20px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #777;
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(0, 0, 0, 0.05);
+            background-color: #f9f9f9;
+        }
+
+        .card-date {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .card-date svg {
+            width: 14px;
+            height: 14px;
+            opacity: 0.7;
+        }
+
+        .card-status {
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-pending {
+            background-color: rgba(255, 193, 7, 0.15);
+            color: #cc8a00;
+        }
+
+        .status-responded {
+            background-color: rgba(52, 152, 219, 0.15);
+            color: #2980b9;
+        }
+
+        .card-actions {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            color: #aaa;
+            transition: color 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-button:hover {
+            color: #555;
+        }
+
+        .action-button svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .empty-list {
+            text-align: center;
+            padding: 60px 0;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+            color: #777;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+
+        .empty-text {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        .reply-text {
+            background-color: #f2f6fc;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            position: relative;
+            border-left: 3px solid #3498db;
+        }
+
+        .reply-text::before {
+            content: "管理员回复";
+            font-size: 0.8rem;
+            color: #3498db;
+            font-weight: 600;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            margin-top: 30px;
+            gap: 5px;
+        }
+
+        .page-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            text-decoration: none;
+            background: white;
+            color: #555;
+            font-weight: 600;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .page-link:hover:not(.page-current) {
+            background: #f8f9fa;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .page-current {
+            background: linear-gradient(135deg, #FF9800 0%, #FFC107 100%);
+            color: white;
+            box-shadow: 0 5px 12px rgba(255, 152, 0, 0.3);
+        }
+
+        .page-prev,
+        .page-next {
+            width: auto;
+            padding: 0 15px;
+        }
+
+        .page-prev svg,
+        .page-next svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        @media (max-width: 992px) {
+            .suggestion-list {
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .list-container {
+                width: 95%;
+                margin: 20px auto;
+            }
+            
+            .list-header {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+                padding: 20px;
+            }
+            
+            .create-button {
+                align-self: stretch;
+                justify-content: center;
+            }
+            
+            .suggestion-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 卡片依次出现的动画效果 */
+        .suggestion-card:nth-child(1) { animation-delay: 0.1s; }
+        .suggestion-card:nth-child(2) { animation-delay: 0.15s; }
+        .suggestion-card:nth-child(3) { animation-delay: 0.2s; }
+        .suggestion-card:nth-child(4) { animation-delay: 0.25s; }
+        .suggestion-card:nth-child(5) { animation-delay: 0.3s; }
+        .suggestion-card:nth-child(6) { animation-delay: 0.35s; }
+        .suggestion-card:nth-child(7) { animation-delay: 0.4s; }
+        .suggestion-card:nth-child(8) { animation-delay: 0.45s; }
+        .suggestion-card:nth-child(9) { animation-delay: 0.5s; }
+        .suggestion-card:nth-child(10) { animation-delay: 0.55s; }
+    </style>
+</head>
+<body>
+    <div class="list-container">
+        <div class="list-header">
+            <h1 class="list-title">建议列表</h1>
+            <div style="display: flex; gap: 15px;">
+                <a href="{{ url_for('main.dashboard') }}" class="back-button">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                    返回仪表盘
+                </a>
+                <a href="{{ url_for('suggestion.create') }}" class="create-button">
+                    <span>添加建议</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14M12 5v14"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+
+        {% if suggestions %}
+        <div class="suggestion-list">
+            {% for suggestion in suggestions %}
+            <div class="suggestion-card">
+                <div class="card-header">
+                    <h2 class="card-title">{{ suggestion.title }}</h2>
+                    <div class="card-actions">
+                        <a href="{{ url_for('suggestion.edit', suggestion_id=suggestion.id) }}" class="action-button" title="编辑">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="card-content">{{ suggestion.content }}</p>
+                    {% if suggestion.replies and suggestion.replies|length > 0 %}
+                    <div class="reply-text">{{ suggestion.replies[0].content }}</div>
+                    {% endif %}
+                </div>
+                <div class="card-meta">
+                    <div class="card-date">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        {{ suggestion.created_at|datetime }}
+                    </div>
+                    <div class="card-status {% if suggestion.replies and suggestion.replies|length > 0 %}status-responded{% else %}status-pending{% endif %}">
+                        {% if suggestion.replies and suggestion.replies|length > 0 %}
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+                        </svg>
+                        已回复
+                        {% else %}
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        待回复
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if page_count > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+            <a href="{{ url_for('suggestion.list', page=page-1) }}" class="page-link page-prev">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                上一页
+            </a>
+            {% endif %}
+            
+            {% for p in range(1, page_count + 1) %}
+                {% if p == page %}
+                    <span class="page-link page-current">{{ p }}</span>
+                {% else %}
+                    <a href="{{ url_for('suggestion.list', page=p) }}" class="page-link">{{ p }}</a>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page < page_count %}
+            <a href="{{ url_for('suggestion.list', page=page+1) }}" class="page-link page-next">
+                下一页
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-list">
+            <div class="empty-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
+                    <polyline points="13 2 13 9 20 9"></polyline>
+                </svg>
+            </div>
+            <p class="empty-text">当前还没有任何建议</p>
+            <a href="{{ url_for('suggestion.create') }}" class="create-button">
+                <span>添加第一条建议</span>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M12 5v14"/>
+                </svg>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
+{% endblock %} 

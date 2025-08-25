@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}实时检测 - 关键点检测{% endblock %}
+
+{% block extra_css %}
+<style>
+    .logo-container {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkGuard实时检测</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('realtime.serve_realtime_css') }}">
+</head>
+<body>
+    <div class="realtime-container">
+        <div class="page-header">
+            <h1 class="page-title">WorkGuard实时检测</h1>
+            <a href="{{ url_for('main.dashboard') }}" class="back-button">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                返回仪表板
+            </a>
+        </div>
+
+        <div class="content-area">
+            <!-- 左侧面板区域 -->
+            <div class="left-panel-container">
+                <!-- 控制面板 -->
+                <div class="panel control-panel">
+                    <h3>检测设置</h3>
+                    <div class="form-group">
+                        <label for="mode-select">检测模式</label>
+                        <select id="mode-select" class="form-control">
+                            <option value="demo">演示模式 (使用本地摄像头)</option>
+                            <option value="focus">专注模式 (使用开发板推流)</option>
+                        </select>
+                    </div>
+                    <div class="form-group camera-group">
+                        <label for="camera-select">选择摄像头</label>
+                        <select id="camera-select" class="form-control">
+                            <option value="">正在检测摄像头...</option>
+                        </select>
+                    </div>
+                    <!-- 添加数据源选择下拉菜单，初始隐藏 -->
+                    <div class="form-group data-source-group" style="display: none;">
+                        <label for="data-source-select">数据源选择</label>
+                        <select id="data-source-select" class="form-control">
+                            <option value="1234">飞腾派 (端口1234)</option>
+                            <option value="1235">龙芯派 (端口1235)</option>
+                            <option value="1236">设备3 (端口1236)</option>
+                            <option value="1237">设备4 (端口1237)</option>
+                            <option value="1238">设备5 (端口1238)</option>
+                            <option value="1239">设备6 (端口1239)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="device">计算设备</label>
+                        <select id="device" class="form-control">
+                            <option value="">自动选择</option>
+                            <option value="cpu">CPU</option>
+                            <!-- GPU选项将通过JS动态加载 -->
+                        </select>
+                    </div>
+                    <div class="panel-section">
+                        <button id="start-button" class="action-button">开始检测</button>
+                        <button id="stop-button" class="action-button stop-button" disabled>停止检测</button>
+                    </div>
+
+                    <!-- 微信推送测试区域 -->
+                    <div class="panel-section">
+                        <h4>微信推送测试</h4>
+                        <button id="test-wechat-push-btn" class="action-button test-button">测试微信推送</button>
+                        <button id="tutorial-btn" class="action-button tutorial-button">绑定推送教程</button>
+                        <div id="push-test-status" class="test-status" style="display: none;"></div>
+                    </div>
+                </div>
+                
+                <!-- 添加状态栏到左侧面板 -->
+                <div class="panel status-area">
+                    <div class="status" id="status">状态: 正在检测摄像头权限...</div>
+                </div>
+                
+                <!-- 添加下载区域到左侧栏 -->
+                <div class="panel download-area" id="download-area" style="display: none;">
+                    <h3>检测结果数据</h3>
+                    <p>检测已完成，可下载数据进行分析</p>
+                    <a href="#" id="download-data-btn" class="download-button">下载检测数据</a>
+                </div>
+            </div>
+
+            <!-- 视频流区域 -->
+            <div class="stream-area">
+                <h2>实时视频流</h2>
+                
+                <!-- 添加疲劳提示话语栏 -->
+                <div class="fatigue-tips-panel" id="fatigue-tips-panel" style="display: none;">
+                    <div class="tips-content" id="fatigue-tips-content">
+                        正在检测疲劳状态...
+                    </div>
+                    <div class="alert-status" id="alert-status" style="display: none; margin-top: 5px; font-size: 14px; color: #dc3545;">
+                        已向设备发送疲劳提醒
+                    </div>
+                </div>
+
+                <!-- 视频和指标的容器 -->
+                <div class="video-metrics-container">
+                    <!-- 左侧指标面板 -->
+                    <div class="side-metrics-panel left-metrics">
+                        <div class="metrics-section">
+                            <h3>疲劳监控</h3>
+                            <div class="metric-item">
+                                <div class="info-label">疲劳指数</div>
+                                <div class="info-value" id="fatigue-value-display">0.0%</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="info-label">状态</div>
+                                <div class="info-value" id="fatigue-status-display">清醒状态</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="info-label">眼睛指数 (EAR)</div>
+                                <div class="info-value-container">
+                                    <div class="info-value" id="ear-display">0.00</div>
+                                    <div class="status-badge" id="eye-status">睁开</div>
+                                </div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="info-label">嘴巴指数 (MAR)</div>
+                                <div class="info-value-container">
+                                    <div class="info-value" id="mar-display">0.00</div>
+                                    <div class="status-badge" id="mouth-status">正常</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 传感器数据 (专注模式) - 左半部分 -->
+                        <div class="metrics-section sensor-data" id="sensor-data-left" style="display: none;">
+                            <h3>生理数据</h3>
+                            <!-- 添加数据源信息显示 -->
+                            <div class="metric-item">
+                                <div class="data-source-info" style="font-size: 14px; color: #4A6FFF; font-weight: 500; margin-bottom: 10px; text-align: center;">
+                                    当前数据源: 飞腾派 (端口1234)
+                                </div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="info-label">呼吸频率</div>
+                                <div class="info-value" id="breaths-value">0 次/分钟</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="info-label">心率</div>
+                                <div class="info-value" id="heart-value">0 次/分钟</div>
+                            </div>
+                        </div>
+                    </div>
+                
+                    <!-- 视频容器 -->
+                    <div class="video-container">
+                        <div class="loading-spinner" id="loading-spinner"></div>
+                        <div class="info-text" id="info-text">正在检测浏览器摄像头权限，请稍候...</div>
+                        <!-- 加载进度条 -->
+                        <div class="loading-progress-container" id="loading-progress-container">
+                            <div class="loading-progress-text">正在初始化检测系统...</div>
+                            <div class="loading-progress-bar">
+                                <div class="loading-progress-value" id="loading-progress-value" style="width: 0%"></div>
+                            </div>
+                            <div class="loading-progress-percentage" id="loading-progress-percentage">0%</div>
+                        </div>
+                        <!-- 原始视频元素（不可见，用于获取摄像头数据） -->
+                        <video id="video-element" autoplay playsinline></video>
+                        <!-- 处理后的视频显示 -->
+                        <img id="processed-video" alt="实时检测视频流">
+                    </div>
+                    
+                    <!-- 右侧指标面板 -->
+                    <div class="side-metrics-panel right-metrics">
+                        <!-- 传感器数据 (专注模式) - 右半部分 -->
+                        <div class="metrics-section sensor-data" id="sensor-data-right" style="display: none;">
+                            <h3>姿势监控</h3>
+                            <div class="metric-item">
+                                <div class="info-label">肩膀姿势</div>
+                                <div class="info-value open" id="shoulders-status">正常</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="info-label">头部姿势</div>
+                                <div class="info-value open" id="head-status">正常</div>
+                            </div>
+                        </div>
+                        
+                        <div class="metrics-section sensor-data" id="sensor-data-env" style="display: none;">
+                            <h3>环境数据</h3>
+                            <div class="metric-item">
+                                <div class="info-label">温度</div>
+                                <div class="info-value" id="temperature-value">0.0 °C</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="info-label">湿度</div>
+                                <div class="info-value" id="humidity-value">0.0 %</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="info-label">烟雾浓度</div>
+                                <div class="info-value" id="ppm0-value">0.00 ppm</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="info-label">有害气体</div>
+                                <div class="info-value" id="ppm1-value">0.00 ppm</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 手动发送疲劳警报按钮 -->
+                <div class="manual-alert-section" id="manual-alert-section" style="display: none;">
+                    <!-- 已移除手动警报按钮 -->
+                </div>
+                
+                <!-- 移除旧的指标面板标记 -->
+                <div id="realtime-info-panel" style="display: none;"></div>
+                <div id="sensor-data-panel" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('realtime.serve_realtime_js') }}"></script>
+</body>
+</html>
+{% endblock %}

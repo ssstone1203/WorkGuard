@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}YOLOv8 关键点检测{% endblock %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .user-greeting {
+            font-size: 14px;
+            color: var(--secondary-color);
+        }
+        
+        .user-greeting strong {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .logout-button {
+            padding: 6px 12px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        
+        .logout-button:hover {
+            background-color: var(--danger-color);
+        }
+        
+        .back-button {
+            padding: 6px 12px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .back-button:hover {
+            background-color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h2>WorkGuard图片视频检测</h2>
+            
+            <div class="user-info">
+                <div class="user-greeting">
+                    您好，<strong>{{ username }}</strong>
+                </div>
+                <a href="{{ url_for('main.dashboard') }}" class="back-button">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                        <path d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                    返回仪表板
+                </a>
+            </div>
+            
+            <form id="input-form">
+                <div class="sidebar-section">
+                    <h3>选择输入方式</h3>
+                    <label for="input-type">输入类型:</label>
+                    <select id="input-type" name="input-type" onchange="toggleInputType()">
+                        <option value="image">图片</option>
+                        <option value="video">视频</option>
+                    </select>
+
+                    <div id="image-input" class="input-option">
+                        <label for="image-file">上传图片:</label>
+                        <input type="file" id="image-file" accept="image/*">
+                    </div>
+
+                    <div id="video-input" class="input-option" style="display: none;">
+                        <label for="video-file">上传视频:</label>
+                        <input type="file" id="video-file" accept="video/*">
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>检测参数</h3>
+                    <div class="param-group">
+                        <label for="device">运行设备:</label>
+                        <select id="device" name="device">
+                            <option value="">自动选择</option>
+                            <option value="cpu">CPU</option>
+                            <option value="0">GPU:0</option>
+                            <option value="1">GPU:1</option>
+                            <option value="2">GPU:2</option>
+                            <option value="3">GPU:3</option>
+                            <option value="0,1,2,3">所有GPU</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button type="button" onclick="sendRequest()">开始检测</button>
+                </div>
+                <div id="status"></div>
+            </form>
+        </div>
+
+        <div class="main-content">
+            <div class="result-header">
+                <h2>检测结果</h2>
+            </div>
+            
+            <!-- 加载指示器 -->
+            <div id="loading">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">正在进行检测，请稍候...</div>
+            </div>
+            
+            <div id="result-container"></div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='scripts.js') }}"></script>
+</body>
+</html>
+{% endblock %}

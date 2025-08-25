@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}仪表盘 - YOLOv8 关键点检测{% endblock %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>功能中心</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .dashboard-container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .dashboard-title {
+            color: var(--secondary-color);
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-greeting {
+            font-size: 1rem;
+            color: var(--secondary-color);
+        }
+
+        .logout-button {
+            padding: 8px 16px;
+            background-color: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .logout-button:hover {
+            background-color: #c0392b;
+        }
+
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            padding: 20px 0;
+        }
+
+        .module-card {
+            background: white;
+            border-radius: var(--radius-md);
+            padding: 25px;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .module-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .module-icon {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+
+        .module-title {
+            font-size: 1.2rem;
+            color: var(--secondary-color);
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .module-description {
+            color: #666;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .admin-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 4px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="dashboard-header">
+            <h1 class="dashboard-title">功能中心</h1>
+            <div class="user-info">
+                <span class="user-greeting">您好，<strong>{{ username }}</strong></span>
+                <a href="{{ url_for('user.logout') }}" class="logout-button">登出</a>
+            </div>
+        </div>
+
+        <div class="modules-grid">
+            {% if not is_admin %}
+            {% if not is_miniprogram %}
+            <!-- 可视化模块 -->
+            <a href="{{ url_for('main.visualization') }}" class="module-card">
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 3h6v6h-6zM3 3h6v6H3zM3 15h6v6H3zM15 15h6v6h-6z"/>
+                </svg>
+                <h2 class="module-title">可视化</h2>
+                <p class="module-description">目标检测可视化系统，支持图片和视频的目标检测分析</p>
+            </a>
+
+            <!-- 实时检测模块 -->
+            <a href="{{ url_for('main.realtime_detection') }}" class="module-card">
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/>
+                    <circle cx="12" cy="12" r="4"/>
+                    <line x1="8" y1="8" x2="8" y2="8"/>
+                </svg>
+                <h2 class="module-title">实时检测</h2>
+                <p class="module-description">使用摄像头进行实时目标检测，实时查看检测结果</p>
+            </a>
+
+            <!-- 打卡模块 -->
+            <a href="{{ url_for('main.attendance') }}" class="module-card">
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                    <circle cx="12" cy="15" r="4"/>
+                </svg>
+                <h2 class="module-title">上下班打卡</h2>
+                <p class="module-description">使用人脸识别进行考勤打卡记录</p>
+            </a>
+            {% endif %}
+
+            <!-- 百度智能助手模块 -->
+            <a href="https://01.baidu.com/m/agent-app?share_token=4f7eaec4c63034376a99b44241ebcaf4aad836279e0c6a984911e10a5a6b4f7920839c1d373c3c5926ab14db69e8ce7916ddc99ddb250fb0e0a398e7a9f6a807" class="module-card" target="_blank">
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/>
+                    <path d="M12 6v6l4 2"/>
+                    <path d="M9 10h6"/>
+                    <path d="M9 14h6"/>
+                </svg>
+                <h2 class="module-title">智能助手</h2>
+                <p class="module-description">连接到百度智能助手，获取实时辅助与支持</p>
+            </a>
+
+            <!-- 疲劳分析模块 -->
+            <a href="{{ url_for('fatigue.user_analysis') }}" class="module-card">
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20V10M18 20V4M6 20v-4"/>
+                    <path d="M18 9l-6-6-6 6"/>
+                </svg>
+                <h2 class="module-title">我的疲劳分析</h2>
+                <p class="module-description">查看个人疲劳检测数据，分析疲劳趋势</p>
+            </a>
+
+            <!-- 建议箱模块 -->
+            <a href="{{ url_for('suggestion.list') }}" class="module-card">
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                <h2 class="module-title">建议箱</h2>
+                <p class="module-description">提交建议并查看反馈</p>
+            </a>
+            {% endif %}
+
+            {% if is_admin %}
+            <!-- 用户管理模块 -->
+            <a href="{{ url_for('admin.users') }}" class="module-card">
+                <span class="admin-badge">管理员</span>
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <h2 class="module-title">用户管理</h2>
+                <p class="module-description">管理用户账号和权限</p>
+            </a>
+
+            <!-- 建议管理模块 -->
+            <a href="{{ url_for('admin.suggestions') }}" class="module-card">
+                <span class="admin-badge">管理员</span>
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    <path d="M12 8v4M12 16h.01"/>
+                </svg>
+                <h2 class="module-title">建议管理</h2>
+                <p class="module-description">查看和回复用户建议</p>
+            </a>
+
+            <!-- 疲劳分析模块 -->
+            <a href="{{ url_for('fatigue.analysis') }}" class="module-card">
+                <span class="admin-badge">管理员</span>
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20V10M18 20V4M6 20v-4"/>
+                    <path d="M18 9l-6-6-6 6"/>
+                </svg>
+                <h2 class="module-title">疲劳分析</h2>
+                <p class="module-description">分析用户疲劳检测数据，生成统计图表</p>
+            </a>
+
+            <!-- 打卡记录管理模块 -->
+            <a href="{{ url_for('admin.attendance') }}" class="module-card">
+                <span class="admin-badge">管理员</span>
+                <svg class="module-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                    <path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01M16 17h.01"/>
+                </svg>
+                <h2 class="module-title">打卡记录管理</h2>
+                <p class="module-description">查看所有用户的打卡记录</p>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
+{% endblock %} 

@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}微信推送绑定教程 - WorkGuard{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* 覆盖base样式，允许页面滚动 */
+    body {
+        height: auto !important;
+        display: block !important;
+        overflow-y: auto !important;
+        padding: 20px 0 !important;
+    }
+
+    .tutorial-container {
+        max-width: 1000px;
+        margin: 20px auto;
+        padding: 20px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-top: 200px; /* 为固定logo留出空间 */
+    }
+    
+    .tutorial-header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #4A6FFF;
+    }
+    
+    .tutorial-title {
+        color: #4A6FFF;
+        font-size: 28px;
+        margin-bottom: 10px;
+    }
+    
+    .tutorial-subtitle {
+        color: #666;
+        font-size: 16px;
+    }
+    
+    .step-container {
+        margin-bottom: 40px;
+    }
+    
+    .step-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    
+    .step-number {
+        background: #4A6FFF;
+        color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 18px;
+        margin-right: 15px;
+    }
+    
+    .step-title {
+        color: #333;
+        font-size: 20px;
+        font-weight: 600;
+    }
+    
+    .step-content {
+        margin-left: 55px;
+        line-height: 1.6;
+        color: #555;
+    }
+    
+    .step-content p {
+        margin-bottom: 15px;
+    }
+    
+    .step-content ol {
+        margin: 15px 0;
+        padding-left: 20px;
+    }
+    
+    .step-content li {
+        margin-bottom: 8px;
+    }
+    
+    .highlight-box {
+        background: #f8f9fa;
+        border-left: 4px solid #4A6FFF;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 4px;
+    }
+    
+    .warning-box {
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 4px;
+    }
+    
+    .success-box {
+        background: #d4edda;
+        border-left: 4px solid #28a745;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 4px;
+    }
+    
+    .code-block {
+        background: #f4f4f4;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 15px;
+        font-family: 'Courier New', monospace;
+        margin: 15px 0;
+        overflow-x: auto;
+    }
+    
+    .btn-container {
+        text-align: center;
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid #eee;
+    }
+    
+    .btn-back {
+        background: #4A6FFF;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 6px;
+        font-size: 16px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: background 0.3s;
+    }
+    
+    .btn-back:hover {
+        background: #3D5CE0;
+        color: white;
+        text-decoration: none;
+    }
+    
+    .external-link {
+        color: #4A6FFF;
+        text-decoration: none;
+        font-weight: 500;
+    }
+    
+    .external-link:hover {
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tutorial-container">
+    <div class="tutorial-header">
+        <h1 class="tutorial-title">📱 微信推送绑定教程</h1>
+        <p class="tutorial-subtitle">详细指导您如何配置Server酱微信推送服务</p>
+    </div>
+
+    <div class="step-container">
+        <div class="step-header">
+            <div class="step-number">1</div>
+            <h2 class="step-title">注册Server酱账号</h2>
+        </div>
+        <div class="step-content">
+            <p>Server酱是一个简单易用的微信推送服务，可以将消息推送到您的微信。</p>
+            <ol>
+                <li>访问 <a href="https://sct.ftqq.com/" target="_blank" class="external-link">Server酱官网</a></li>
+                <li>点击"微信扫码登录"</li>
+                <li>使用微信扫描页面上的登录二维码</li>
+                <li>登录成功后，您将看到控制台界面</li>
+            </ol>
+            
+            <div class="highlight-box">
+                <strong>💡 提示：</strong> Server酱是免费服务，每天可以发送5条消息。如需更多推送次数，可以考虑升级到付费版本。
+            </div>
+        </div>
+    </div>
+
+    <div class="step-container">
+        <div class="step-header">
+            <div class="step-number">2</div>
+            <h2 class="step-title">获取SendKey</h2>
+        </div>
+        <div class="step-content">
+            <p>SendKey是您的专属推送密钥，用于发送消息到您的微信。</p>
+            <ol>
+                <li>登录Server酱后，在控制台找到"SendKey"</li>
+                <li>复制您的SendKey（格式类似：SCT123456TxxxxxxxxxxxxxxxxxxxxO）</li>
+                <li>妥善保存这个密钥，不要泄露给他人</li>
+            </ol>
+            
+            <div class="code-block">
+示例SendKey格式：
+SCT290586TERHahEcTwD9grS4ho6lNnFdO
+            </div>
+            
+            <div class="warning-box">
+                <strong>⚠️ 注意：</strong> SendKey是您的私密信息，请勿在公开场合分享。如果泄露，请及时在Server酱控制台重新生成。
+            </div>
+        </div>
+    </div>
+
+    <div class="step-container">
+        <div class="step-header">
+            <div class="step-number">3</div>
+            <h2 class="step-title">关注Server酱公众号</h2>
+        </div>
+        <div class="step-content">
+            <p>要接收推送消息，您需要关注Server酱的微信公众号。</p>
+            <ol>
+                <li>在微信中搜索公众号"Server酱"</li>
+                <li>关注该公众号</li>
+            </ol>
+
+            <div class="highlight-box">
+                <strong>💡 提示：</strong> 只有关注了公众号，您才能收到推送消息。如果没有关注，消息将无法送达。
+            </div>
+        </div>
+    </div>
+
+    <div class="step-container">
+        <div class="step-header">
+            <div class="step-number">4</div>
+            <h2 class="step-title">绑定微信账号</h2>
+        </div>
+        <div class="step-content">
+            <p>将您的微信账号与Server酱服务绑定。</p>
+            <ol>
+                <li>在Server酱公众号中，发送您的SendKey</li>
+                <li>系统会自动识别并绑定您的微信账号</li>
+                <li>绑定成功后，您会收到确认消息</li>
+            </ol>
+            
+            <div class="success-box">
+                <strong>✅ 绑定成功标志：</strong> 您会在公众号中收到"绑定成功"的确认消息，表示可以正常接收推送了。
+            </div>
+        </div>
+    </div>
+
+    <div class="step-container">
+        <div class="step-header">
+            <div class="step-number">5</div>
+            <h2 class="step-title">测试推送功能</h2>
+        </div>
+        <div class="step-content">
+            <p>完成绑定后，您可以测试推送功能是否正常工作。</p>
+            <ol>
+                <li>返回WorkGuard实时检测页面</li>
+                <li>在左侧控制面板找到"微信推送测试"区域</li>
+                <li>点击"测试微信推送"按钮</li>
+                <li>检查您的微信是否收到测试消息</li>
+            </ol>
+            
+            <div class="highlight-box">
+                <strong>📱 测试消息示例：</strong><br>
+                标题：🧪 WorkGuard 推送测试<br>
+                内容：这是一条测试推送消息！包含测试时间、用户信息等。
+            </div>
+        </div>
+    </div>
+
+    <div class="step-container">
+        <div class="step-header">
+            <div class="step-number">6</div>
+            <h2 class="step-title">疲劳警报推送</h2>
+        </div>
+        <div class="step-content">
+            <p>当系统检测到疲劳状态时，会自动发送警报推送。</p>
+            
+            <div class="highlight-box">
+                <strong>🚨 推送触发条件：</strong><br>
+                • 疲劳指数超过0.4阈值<br>
+                • 5分钟冷却时间，避免频繁推送<br>
+                • 包含详细的检测信息和建议
+            </div>
+            
+            <div class="code-block">
+疲劳警报消息示例：
+⚠️ 疲劳检测警报
+
+⏰ 时间：2024-01-15 14:30:25
+📊 疲劳级别：重度疲劳
+🎯 疲劳指数：超过0.4阈值
+
+建议立即休息，注意安全！
+
+---
+WorkGuard 工作监护系统
+            </div>
+        </div>
+    </div>
+
+    <div class="btn-container">
+        <a href="{{ url_for('realtime.realtime') }}" class="btn-back">
+            ← 返回实时检测
+        </a>
+    </div>
+</div>
+{% endblock %}

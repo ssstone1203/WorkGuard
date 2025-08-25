@@ -1,0 +1,2096 @@
+{% extends "base.html" %}
+
+{% block title %}考勤记录 - YOLOv8 关键点检测{% endblock %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人脸识别打卡</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        body {
+            background-color: #f9f9f9;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 移除所有链接的下划线 */
+        a {
+            text-decoration: none;
+        }
+
+        /* 页面容器 */
+        .page-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 30px auto 20px auto;
+            padding: 120px 20px 20px 20px;
+            box-sizing: border-box;
+        }
+
+        /* 导航栏 */
+        .page-header {
+            display: none; /* 隐藏导航栏 */
+        }
+
+        .page-title {
+            color: var(--secondary-color);
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .back-button {
+            padding: 8px 16px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+
+        .back-button:hover {
+            background-color: var(--primary-dark);
+        }
+
+        /* 内容区域 */
+        .content-wrapper {
+            display: flex;
+            gap: 20px;
+        }
+
+        /* 打卡功能主面板 */
+        .attendance-panel {
+            flex: 1;
+            background: white;
+            padding: 30px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        /* 记录区域 */
+        .records-panel {
+            width: 320px;
+            background: white;
+            padding: 30px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        /* 面板标题 */
+        .panel-title {
+            margin-top: 0;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--secondary-color);
+            font-size: 1.3rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* 功能区块 */
+        .section-title {
+            color: #2c3e50;
+            font-size: 1.1rem;
+            margin: 15px 0;
+            padding: 12px 18px;
+            border-radius: var(--radius-sm);
+            background-color: #e3f2fd;
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            letter-spacing: 0.3px;
+        }
+
+        .detection-section {
+            margin-bottom: 30px;
+            padding-bottom: 25px;
+            border-bottom: 1px dashed #e0e0e0;
+        }
+
+        /* 视频区域 */
+        .video-container {
+            width: 100%;
+            height: 360px;
+            background-color: #f8f9fa;
+            border-radius: var(--radius-sm);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid #eaeaea;
+            transition: all 0.3s ease;
+        }
+
+        .video-feed {
+            max-width: 100%;
+            max-height: 100%;
+            display: none;
+            transition: opacity 0.3s ease;
+            will-change: contents;
+        }
+
+        .info-text {
+            color: #6c757d;
+            text-align: center;
+            max-width: 80%;
+            font-size: 1.05rem;
+        }
+
+        /* 加载动画 */
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(0, 0, 0, 0.1);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            margin-top: -25px;
+            margin-left: -25px;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 按钮区域 */
+        .actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .action-button {
+            flex: 1;
+            padding: 14px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            font-size: 1rem;
+            box-shadow: 0 3px 8px rgba(33, 150, 243, 0.3);
+        }
+
+        .action-button:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(33, 150, 243, 0.4);
+        }
+
+        .action-button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(33, 150, 243, 0.3);
+        }
+
+        /* 状态区域 */
+        .status-area {
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: var(--radius-sm);
+            margin-top: 20px;
+            border: 1px solid #eaeaea;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .status {
+            font-weight: 500;
+            color: var(--secondary-color);
+        }
+
+        .error-status {
+            color: var(--danger-color);
+        }
+
+        .success-status {
+            color: var(--success-color);
+        }
+
+        /* 记录列表 */
+        .records-list {
+            max-height: 430px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .record-item {
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 0;
+            transition: all 0.2s ease;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .record-item:hover {
+            background-color: #f9f9f9;
+            padding-left: 10px;
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .record-date {
+            font-weight: 600;
+            color: var(--secondary-color);
+            font-size: 0.95rem;
+            margin-bottom: 5px;
+        }
+
+        .record-time {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background-color: #f5f5f5;
+        }
+
+        .time-label {
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        .time-value {
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+        .no-record {
+            text-align: center;
+            color: #666;
+            padding: 20px 0;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 992px) {
+            .content-wrapper {
+                flex-direction: column;
+            }
+            
+            .records-panel {
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .page-container {
+                padding: 80px 15px 15px 15px;
+            }
+            
+            .panel-title {
+                font-size: 1.2rem;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .actions {
+                flex-direction: column;
+            }
+        }
+
+        /* 添加动画效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* 添加模态框样式 */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.4s ease;
+            display: none;
+        }
+
+        .modal-container {
+            background: white;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3), 0 0 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transform: translateY(0);
+            animation: bounceIn 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            position: relative;
+        }
+
+        /* 上班打卡的样式 */
+        .modal-container.checkin {
+            background: linear-gradient(135deg, #ffffff 0%, #f7f9fc 100%);
+            border: 1px solid rgba(99, 179, 237, 0.2);
+        }
+
+        /* 下班打卡的样式 */
+        .modal-container.checkout {
+            background: linear-gradient(135deg, #ffffff 0%, #fdf8f6 100%);
+            border: 1px solid rgba(237, 137, 99, 0.2);
+        }
+
+        .modal-header {
+            position: relative;
+            padding: 25px 30px 5px 30px;
+            text-align: center;
+        }
+
+        .modal-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            border-radius: 3px;
+        }
+
+        .checkin .modal-header::after {
+            background: linear-gradient(90deg, #4299e1, #63b3ed);
+        }
+
+        .checkout .modal-header::after {
+            background: linear-gradient(90deg, #ed8c63, #f6ad8b);
+        }
+
+        .modal-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: 0.5px;
+        }
+
+        .checkin .modal-title {
+            color: #2b6cb0;
+        }
+
+        .checkout .modal-title {
+            color: #c05621;
+        }
+
+        .modal-icon {
+            margin-bottom: 15px;
+            font-size: 2.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        .checkin .modal-icon {
+            color: #4299e1;
+        }
+
+        .checkout .modal-icon {
+            color: #ed8c63;
+        }
+
+        .modal-body {
+            padding: 25px 30px;
+            text-align: center;
+        }
+
+        .modal-quote-container {
+            position: relative;
+            padding: 20px 25px;
+            margin: 15px 0 25px 0;
+            border-radius: 15px;
+            text-align: left;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .checkin .modal-quote-container {
+            background: linear-gradient(135deg, #ebf8ff 0%, #bee3f8 100%);
+            border-left: 6px solid #4299e1;
+        }
+
+        .checkout .modal-quote-container {
+            background: linear-gradient(135deg, #fffaf0 0%, #feebc8 100%);
+            border-left: 6px solid #ed8c63;
+        }
+
+        .modal-quote-container::before {
+            content: '❝';
+            position: absolute;
+            top: -15px;
+            left: 10px;
+            font-size: 2.5rem;
+            opacity: 0.5;
+        }
+
+        .checkin .modal-quote-container::before {
+            color: #4299e1;
+        }
+
+        .checkout .modal-quote-container::before {
+            color: #ed8c63;
+        }
+
+        .modal-quote {
+            font-size: 1.2rem;
+            font-weight: 500;
+            line-height: 1.6;
+            z-index: 1;
+            position: relative;
+        }
+
+        .checkin .modal-quote {
+            color: #2c5282;
+        }
+
+        .checkout .modal-quote {
+            color: #9c4221;
+        }
+
+        .modal-footer {
+            padding: 20px 30px 30px 30px;
+            text-align: center;
+        }
+
+        .modal-button {
+            padding: 14px 36px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .modal-button::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: all 0.6s ease;
+        }
+
+        .modal-button:hover::before {
+            left: 100%;
+        }
+
+        .checkin .modal-button {
+            background: linear-gradient(135deg, #3182ce 0%, #4299e1 100%);
+            color: white;
+        }
+
+        .checkout .modal-button {
+            background: linear-gradient(135deg, #dd6b20 0%, #ed8c63 100%);
+            color: white;
+        }
+
+        .checkin .modal-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 20px rgba(66, 153, 225, 0.3);
+        }
+
+        .checkout .modal-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 20px rgba(237, 140, 99, 0.3);
+        }
+
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.8) translateY(30px);
+            }
+            70% {
+                opacity: 1;
+                transform: scale(1.05) translateY(-10px);
+            }
+            100% {
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <!-- 主要内容区域 -->
+        <div class="content-wrapper">
+            <!-- 打卡功能主面板 -->
+            <div class="attendance-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px;">
+                    <h2 class="panel-title" style="margin: 0;">人脸识别打卡</h2>
+                    <a href="{{ url_for('main.dashboard') }}" class="action-button" style="margin: 0; padding: 8px 15px; display: flex; align-items: center; gap: 5px; max-width: 150px; text-decoration: none;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        </svg>
+                        返回仪表盘
+                    </a>
+                </div>
+                
+                <!-- 视频检测区域 -->
+                <div class="detection-section">
+                    <h3 class="section-title">视频检测</h3>
+                    <div class="video-container">
+                        <div class="loading-spinner" id="loading-spinner"></div>
+                        <img id="video-feed" class="video-feed" alt="摄像头视频流">
+                        <p class="info-text" id="camera-info">点击下方按钮进行人脸采集</p>
+
+                        <!-- 摄像头等待画面 -->
+                        <div class="camera-waiting" id="camera-waiting" style="display: none;">
+                            <div class="waiting-content">
+                                <p class="waiting-message" id="waiting-message">摄像头初始化中，请稍候...</p>
+                                <p class="waiting-submessage" id="waiting-submessage"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button id="start-camera-button" class="action-button">采集人脸</button>
+                        <button id="cancel-button" class="action-button" style="background-color: var(--secondary-color); display: none;">取消</button>
+                    </div>
+                </div>
+
+                <!-- 打卡选项（验证成功后显示） -->
+                <div id="attendance-options" style="display: none; margin-top: 20px;">
+                    <h3 style="text-align: center; margin-bottom: 15px; color: var(--success-color); font-weight: 600;">人脸识别成功！请选择打卡类型</h3>
+                    <div class="actions">
+                        <button id="checkin-button" class="action-button">上班打卡</button>
+                        <button id="checkout-button" class="action-button" style="background-color: var(--secondary-color);">下班打卡</button>
+                    </div>
+                </div>
+
+                <!-- 特征采集面板 -->
+                <div id="feature-collection-panel" style="display: none; margin-top: 20px; padding: 25px; background-color: #f8f9ff; border-radius: 12px; border: 1px solid #d1e3ff; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+                    <h3 style="text-align: center; margin-bottom: 20px; color: #0056b3; font-weight: 600; font-size: 1.4rem;">人脸特征采集</h3>
+                    <p id="collection-message" style="text-align: center; margin-bottom: 20px; color: #2c3e50; font-size: 1.05rem;">您尚未生成人脸特征，请进行人脸采集</p>
+                    <p style="text-align: center; margin-bottom: 15px; color: #6c757d; font-size: 0.9rem;">注意: 为保护隐私，特征向量生成后原始图像将被自动删除</p>
+                    
+                    <div class="video-container" id="collection-video-container" style="border: 2px solid #d1e3ff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.08);">
+                        <div class="loading-spinner" id="collection-loading-spinner"></div>
+                        <img id="collection-video-feed" class="video-feed" alt="采集摄像头视频流" style="width: 100%; height: 100%; object-fit: cover;">
+                        <p class="info-text" id="collection-info" style="display: none;">点击下方按钮开始采集</p>
+                        
+                        <!-- 调整视频引导框和文字显示 -->
+                        <div id="face-guide-overlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; display: none;">
+                            <div style="width: 280px; height: 280px; border: 3px dashed rgba(33, 150, 243, 0.6); border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="actions" style="margin-top: 25px;">
+                        <button id="start-collection-button" class="action-button" style="background: linear-gradient(135deg, #2196F3, #0d6efd); font-weight: 600; letter-spacing: 0.5px; transition: all 0.3s ease; box-shadow: 0 4px 10px rgba(33, 150, 243, 0.3);">开始采集</button>
+                        <button id="stop-collection-button" class="action-button" style="background: linear-gradient(135deg, #4a5568, #2d3748); display: none; font-weight: 600; letter-spacing: 0.5px; transition: all 0.3s ease; box-shadow: 0 4px 10px rgba(74, 85, 104, 0.3);">停止采集</button>
+                    </div>
+                    
+                    <!-- 采集进度区域样式优化 -->
+                    <div id="collection-progress-container" style="display: none;">
+                        <div style="display: none;">
+                            <span id="collection-progress-bar"></span>
+                            <span id="collection-progress-text"></span>
+                        </div>
+                        <div id="collection-details" style="display: none;">
+                            <div>
+                                <div></div>
+                                <span>已检测到人脸: <span id="face-count">0</span></span>
+                            </div>
+                            <div>
+                                <div></div>
+                                <span>已采集帧数: <span id="frame-count">0</span></span>
+                            </div>
+                        </div>
+                        <p id="collection-status"></p>
+                    </div>
+                </div>
+
+                <!-- 状态区域 -->
+                <div class="status-area" style="background-color: #f8f9fa; border-radius: 8px; padding: 15px; margin-top: 20px; border: 1px solid #e9ecef; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <p style="margin: 0; font-weight: 500; color: #2c3e50;">状态: <span id="status" class="status">未打卡</span></p>
+                        <p style="margin: 0; font-size: 0.9rem; color: #666; text-align: right;" id="current-time"></p>
+                    </div>
+                    
+                    <!-- 提示信息 -->
+                    <p style="margin: 8px 0 0 0; font-size: 0.85rem; color: #6c757d; text-align: right;">系统会自动清理验证过程中产生的临时图像文件</p>
+                    
+                    <!-- 采集详细状态区域 -->
+                    <div id="collection-detail-status" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e9ecef;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <div style="display: flex; align-items: center;">
+                                <div style="width: 10px; height: 10px; border-radius: 50%; background-color: #4caf50; margin-right: 8px;"></div>
+                                <span style="font-size: 0.9rem; color: #4a5568;">已检测到人脸: <span id="status-face-count" style="font-weight: 600; color: #2e7d32;">0</span></span>
+                            </div>
+                            <div style="display: flex; align-items: center;">
+                                <div style="width: 10px; height: 10px; border-radius: 50%; background-color: #2196F3; margin-right: 8px;"></div>
+                                <span style="font-size: 0.9rem; color: #4a5568;">已采集帧数: <span id="status-frame-count" style="font-weight: 600; color: #0d47a1;">0</span>/<span id="status-max-frames">30</span></span>
+                            </div>
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <div style="display: flex; align-items: center; margin-bottom: 6px;">
+                                <span style="width: 80px; font-size: 0.85rem; color: #666;">采集进度:</span>
+                                <div style="flex-grow: 1; height: 10px; background-color: #e9ecef; border-radius: 5px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);">
+                                    <div id="status-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #2196F3, #64b5f6); transition: width 0.3s ease-in-out;"></div>
+                                </div>
+                                <span id="status-progress-text" style="margin-left: 10px; font-weight: 600; color: #0056b3; width: 40px; text-align: right; font-size: 0.9rem;">0%</span>
+                            </div>
+                            <p id="status-message" style="margin: 10px 0 0 0; font-size: 0.95rem; color: #4a5568; text-align: center; font-weight: 500; background-color: #f0f7ff; padding: 8px; border-radius: 4px;"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 记录面板 -->
+            <div class="records-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px;">
+                    <h2 class="panel-title" style="margin: 0;">打卡记录</h2>
+                </div>
+                <div class="records-list" id="records-list">
+                    {% if attendance_records %}
+                        {% for record in attendance_records %}
+                        <div class="record-item">
+                            <div class="record-date">{{ record.date }}</div>
+                            <div class="record-time">
+                                <span class="time-label">上班时间:</span>
+                                <span class="time-value">{{ record.check_in or '未打卡' }}</span>
+                            </div>
+                            <div class="record-time">
+                                <span class="time-label">下班时间:</span>
+                                <span class="time-value">{{ record.check_out or '未打卡' }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-record">暂无打卡记录</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 激励话语模态框 -->
+    <div class="modal-backdrop" id="quote-modal">
+        <div class="modal-container" id="modal-container">
+            <div class="modal-header">
+                <div class="modal-icon" id="modal-icon">
+                    <!-- 上班图标 -->
+                    <span id="checkin-icon" style="display: none;">☀️</span>
+                    <!-- 下班图标 -->
+                    <span id="checkout-icon" style="display: none;">🌙</span>
+                </div>
+                <h3 class="modal-title" id="modal-title">打卡成功</h3>
+            </div>
+            <div class="modal-body">
+                <div class="modal-quote-container">
+                    <p class="modal-quote" id="modal-quote">
+                        <!-- 激励话语将在这里显示 -->
+                    </p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-button" id="modal-button">开始工作</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let cameraActive = false;
+        let cameraId = null;
+        let faceVerified = false;
+        let videoStream = null; // 视频流对象
+        let videoElement = null; // 视频元素
+        let canvasElement = null; // 画布元素
+        let canvasContext = null; // 画布上下文
+        let frameProcessingInterval = null; // 帧处理间隔
+
+        // 新增采集相关变量
+        let collectionActive = false;
+        let collectionFrames = [];
+        let maxCollectionFrames = 30; // 最多采集30帧
+        let collectionInterval = null;
+        let hasFeatures = false; // 是否已有特征向量
+
+        // DOM 元素
+        const videoFeed = document.getElementById('video-feed');
+        const cameraInfo = document.getElementById('camera-info');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const statusElement = document.getElementById('status');
+        const startCameraButton = document.getElementById('start-camera-button');
+        const cancelButton = document.getElementById('cancel-button');
+        const checkinButton = document.getElementById('checkin-button');
+        const checkoutButton = document.getElementById('checkout-button');
+        const attendanceOptions = document.getElementById('attendance-options');
+        const currentTimeElement = document.getElementById('current-time');
+
+        // 更新当前时间
+        function updateCurrentTime() {
+            const now = new Date();
+            const options = { 
+                year: 'numeric', 
+                month: '2-digit', 
+                day: '2-digit',
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit',
+                hour12: false
+            };
+            currentTimeElement.textContent = now.toLocaleString('zh-CN', options);
+        }
+
+        // 定时更新当前时间
+        setInterval(updateCurrentTime, 1000);
+        updateCurrentTime(); // 初始更新
+
+        // 创建并设置视频元素
+        function setupVideoElement() {
+            // 如果已存在，则不重复创建
+            if (videoElement) return;
+            
+            // 创建视频元素
+            videoElement = document.createElement('video');
+            videoElement.setAttribute('autoplay', '');
+            videoElement.setAttribute('playsinline', '');
+            videoElement.style.display = 'none';
+            videoElement.style.width = '100%';
+            videoElement.style.height = '100%';
+            document.body.appendChild(videoElement);
+            
+            // 创建画布元素
+            canvasElement = document.createElement('canvas');
+            canvasElement.style.display = 'none';
+            document.body.appendChild(canvasElement);
+            
+            // 获取画布上下文
+            canvasContext = canvasElement.getContext('2d');
+        }
+
+        // 开始人脸采集流程
+        async function startCamera() {
+            // 如果摄像头已经启动，需要先停止
+            if (cameraActive) {
+                capturePhoto();
+                return;
+            }
+            
+            // 重置人脸验证状态
+            faceVerified = false;
+            
+            // 先检查用户是否有特征向量
+            try {
+                const response = await fetch('/attendance/check_face_encodings');
+                const data = await response.json();
+                
+                if (!data.has_encodings) {
+                    // 没有特征向量，显示提示而不启动摄像头
+                    updateStatus(`没有人脸特征，请先点击"生成人脸特征"按钮`, true);
+                    return;
+                }
+                
+                // 有特征向量，启动摄像头
+                // 更新UI
+                updateStatus(`正在初始化摄像头...`);
+                
+                // 显示等待画面
+                showCameraWaiting('摄像头初始化中，请稍候...');
+                
+                // 隐藏打卡选项
+                attendanceOptions.style.display = 'none';
+                
+                // 更新按钮状态
+                startCameraButton.textContent = '拍照验证';
+                cancelButton.style.display = 'inline-block';
+                
+                // 设置视频元素
+                setupVideoElement();
+                
+                // 发送请求启动摄像头会话
+                const startResponse = await fetch('/attendance/start_attendance_camera', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        mode: 'capture' // 初始只是捕获照片，不进行打卡
+                    })
+                });
+                
+                const startData = await startResponse.json();
+                
+                if (startData.error) {
+                    throw new Error(startData.error);
+                }
+                
+                // 获取用户摄像头权限
+                try {
+                    const constraints = {
+                        video: {
+                            width: { ideal: 640 },
+                            height: { ideal: 480 },
+                            facingMode: 'user'
+                        }
+                    };
+                    
+                    videoStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    videoElement.srcObject = videoStream;
+                    
+                    // 等待视频元素加载完成
+                    await new Promise(resolve => {
+                        videoElement.onloadedmetadata = () => {
+                            resolve();
+                        };
+                    });
+                    
+                    // 设置画布尺寸与视频一致
+                    canvasElement.width = videoElement.videoWidth;
+                    canvasElement.height = videoElement.videoHeight;
+                    
+                } catch (err) {
+                    throw new Error('无法访问摄像头: ' + err.message);
+                }
+                
+                // 设置摄像头状态
+                cameraActive = true;
+                cameraId = startData.camera_id;
+                
+                // 隐藏等待画面
+                hideCameraWaiting();
+                
+                // 开始处理帧
+                startFrameProcessing();
+                
+                updateStatus(`摄像头已就绪，点击"拍照验证"按钮进行验证`);
+                
+            } catch (error) {
+                updateStatus('摄像头启动失败: ' + error.message, true);
+                
+                // 显示错误信息
+                showCameraWaiting('摄像头启动失败', error.message, true);
+                
+                // 恢复按钮状态
+                resetCameraButtons();
+                
+                cameraActive = false;
+            }
+        }
+        
+        // 开始帧处理
+        function startFrameProcessing() {
+            // 清除可能存在的之前的定时器
+            if (frameProcessingInterval) {
+                clearInterval(frameProcessingInterval);
+            }
+            
+            // 处理帧的函数
+            async function processFrame() {
+                if (!cameraActive || !videoStream || !videoElement.srcObject) {
+                    return;
+                }
+                
+                try {
+                    // 在画布上绘制当前视频帧
+                    canvasContext.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+                    
+                    // 获取帧的Base64编码
+                    const frameDataUrl = canvasElement.toDataURL('image/jpeg', 0.8);
+                    
+                    // 准备表单数据
+                    const formData = new FormData();
+                    formData.append('camera_id', cameraId);
+                    formData.append('frame', frameDataUrl);
+                    
+                    // 发送帧到服务器处理
+                    const response = await fetch('/attendance/process_frame', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        console.error('处理帧响应错误:', errorData);
+                        return;
+                    }
+                    
+                    // 解析响应数据
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        console.error('处理帧错误:', data.error);
+                        return;
+                    }
+                    
+                    // 显示处理后的帧
+                    if (data.processed_frame) {
+                        videoFeed.src = 'data:image/jpeg;base64,' + data.processed_frame;
+                        videoFeed.style.display = 'block';
+                    }
+                    
+                } catch (error) {
+                    console.error('处理视频帧时出错:', error);
+                }
+            }
+            
+            // 立即执行一次
+            processFrame();
+            
+            // 设置定期处理 - 每200毫秒处理一次
+            frameProcessingInterval = setInterval(processFrame, 200);
+        }
+
+        // 取消摄像头操作
+        function cancelCamera() {
+            if (cameraActive) {
+                stopCamera();
+            }
+            
+            // 重置UI
+            resetCameraButtons();
+            videoFeed.style.display = 'none';
+            cameraInfo.style.display = 'block';
+            cameraInfo.textContent = '点击下方按钮进行人脸采集';
+            attendanceOptions.style.display = 'none';
+            
+            // 重置状态变量
+            cameraActive = false;
+            cameraId = null;
+            faceVerified = false;
+            
+            // 清除摄像头和上传相关的UI
+            clearMatchResults();
+            
+            // 重置摄像头等待区域
+            hideCameraWaiting();
+            
+            updateStatus("已取消，请重新开始");
+        }
+        
+        // 重置摄像头按钮状态
+        function resetCameraButtons() {
+            startCameraButton.textContent = '采集人脸';
+            startCameraButton.disabled = false;
+            startCameraButton.style.display = 'inline-block'; // 明确设置为显示
+            cancelButton.style.display = 'none';
+        }
+
+        // 拍照进行人脸验证
+        async function capturePhoto() {
+            if (!cameraActive || !cameraId) {
+                updateStatus('摄像头未启动', true);
+                return;
+            }
+            
+            // 更新UI状态
+            startCameraButton.disabled = true;
+            
+            // 捕获当前帧
+            try {
+                // 在画布上绘制当前视频帧
+                canvasContext.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+                
+                // 获取帧的Base64编码
+                const frameDataUrl = canvasElement.toDataURL('image/jpeg', 0.9);
+                
+                // 发送人脸验证请求
+                const response = await fetch('/attendance/verify_face', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        camera_id: cameraId,
+                        frame: frameDataUrl
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || '请求失败');
+                }
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // 处理人脸验证结果
+                if (data.success) {
+                    // 人脸验证成功
+                    faceVerified = true;
+                    updateStatus('人脸识别成功！请选择打卡类型', false, true);
+                    
+                    // 停止帧处理，但保持摄像头会话活跃
+                    if (frameProcessingInterval) {
+                        clearInterval(frameProcessingInterval);
+                        frameProcessingInterval = null;
+                    }
+                    
+                    // 保留最后一帧
+                    videoFeed.style.display = 'block';
+                    
+                    // 隐藏摄像头相关元素和"重新开始"按钮
+                    cancelButton.style.display = 'none';
+                    startCameraButton.style.display = 'none'; // 隐藏重新开始按钮
+                    
+                    // 显示打卡选项并确保按钮可用
+                    attendanceOptions.style.display = 'block';
+                    checkinButton.disabled = false;
+                    checkoutButton.disabled = false;
+                    
+                    // 显示匹配结果
+                    showVerificationResults(data);
+                    
+                    // 不停止摄像头，保持会话活跃直到完成打卡
+                    
+                    // 更新按钮状态
+                    startCameraButton.textContent = '重新开始';
+                    startCameraButton.disabled = false;
+                } else {
+                    // 人脸验证失败
+                    faceVerified = false;
+                    updateStatus(data.message || '人脸识别失败', true);
+                    
+                    // 显示匹配结果，包含详细的匹配度信息
+                    showVerificationResults(data);
+                    
+                    // 重置UI状态，允许重新开始
+                    resetCameraButtons();
+                    startCameraButton.style.display = 'inline-block'; // 确保按钮显示
+                    
+                    // 停止摄像头（后台完全释放资源）
+                    stopCamera();
+                }
+            } catch (error) {
+                // 显示错误状态
+                updateStatus('人脸识别失败: ' + error.message, true);
+                
+                // 重置按钮状态
+                resetCameraButtons();
+                
+                // 停止摄像头
+                stopCamera();
+            }
+        }
+
+        // 执行打卡（上班或下班）
+        async function performAttendance(mode) {
+            if (!faceVerified) {
+                updateStatus('请先完成人脸验证', true);
+                return;
+            }
+            
+            try {
+                // 在画布上绘制当前视频帧或使用现有的帧
+                const frameDataUrl = videoFeed.src; // 使用已显示的图像
+                
+                // 禁用按钮
+                checkinButton.disabled = true;
+                checkoutButton.disabled = true;
+                
+                // 显示加载状态
+                updateStatus(`正在处理${mode === 'checkin' ? '上班' : '下班'}打卡...`);
+                
+                // 发送打卡请求
+                const response = await fetch('/attendance/capture_attendance', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        camera_id: cameraId,
+                        frame: frameDataUrl,
+                        mode: mode
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || '请求失败');
+                }
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // 处理打卡结果
+                if (data.success) {
+                    updateStatus(`${mode === 'checkin' ? '上班' : '下班'}打卡成功！`, false, true);
+                    
+                    // 显示详细成功信息
+                    const formattedTime = data.formatted_time || {};
+                    const todayRecord = data.today_record || {};
+                    
+                    let statusHtml = `
+                        <div style="text-align: center; padding: 15px; margin-bottom: 15px; background-color: rgba(39, 174, 96, 0.1); border-radius: 8px; box-shadow: 0 3px 10px rgba(39, 174, 96, 0.15); animation: fadeIn 0.5s ease-in-out;">
+                            <p style="font-weight: 600; color: #27ae60; margin: 8px 0; font-size: 1.2rem;">${data.name || '您'}好，${mode === 'checkin' ? '上班' : '下班'}打卡成功！</p>
+                            <p style="color: #2c3e50; margin: 8px 0;">${formattedTime.date || ''} ${formattedTime.weekday || ''}</p>
+                            <p style="color: #2c3e50; margin: 8px 0;">打卡时间：${formattedTime.time || data.timestamp || ''}</p>
+                        </div>
+                        <div style="border-top: 1px solid #eee; padding-top: 15px; margin-top: 15px;">
+                            <p style="font-weight: 500; color: #2c3e50; margin-bottom: 10px;">今日打卡状态：</p>
+                            <div style="display: flex; justify-content: space-between; margin: 8px 0; padding: 8px; background-color: #f9f9f9; border-radius: 4px;">
+                                <span style="color: #666;">上班时间:</span>
+                                <span style="font-weight: 500;">${todayRecord.check_in || '未打卡'}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin: 8px 0; padding: 8px; background-color: #f9f9f9; border-radius: 4px;">
+                                <span style="color: #666;">下班时间:</span>
+                                <span style="font-weight: 500;">${todayRecord.check_out || '未打卡'}</span>
+                            </div>
+                        </div>
+                    `;
+                    
+                    cameraInfo.innerHTML = statusHtml;
+                    
+                    // 隐藏打卡选项
+                    attendanceOptions.style.display = 'none';
+                    
+                    // 刷新打卡记录
+                    refreshAttendanceRecords();
+                    
+                    // 清理旧的临时文件
+                    cleanupOldTempFiles();
+                    
+                    // 现在可以安全地停止摄像头
+                    stopCamera();
+                    
+                    // 显示激励话语弹窗
+                    showMotivationalModal(mode);
+                    
+                    // 重置状态，允许再次打卡
+                    setTimeout(() => {
+                        // 重置人脸验证状态
+                        faceVerified = false;
+                        
+                        // 重置按钮状态
+                        startCameraButton.textContent = '采集人脸';
+                        startCameraButton.disabled = false;
+                        startCameraButton.style.display = 'inline-block'; // 恢复显示按钮
+                        cancelButton.style.display = 'none';
+                        
+                        // 重置摄像头信息显示
+                        cameraInfo.textContent = '点击下方按钮进行人脸采集';
+                        cameraInfo.style.display = 'block';
+                        
+                        // 更新状态显示
+                        updateStatus('可以开始新的打卡');
+                        
+                        // 重置摄像头状态
+                        cameraActive = false;
+                        cameraId = null;
+                        
+                        // 隐藏视频流
+                        videoFeed.style.display = 'none';
+                    }, 2000); // 恢复为2秒
+                } else {
+                    updateStatus(data.message || '打卡失败', true);
+                    
+                    // 恢复按钮状态
+                    checkinButton.disabled = false;
+                    checkoutButton.disabled = false;
+                }
+            } catch (error) {
+                updateStatus('打卡错误: ' + error.message, true);
+                
+                // 恢复按钮状态
+                checkinButton.disabled = false;
+                checkoutButton.disabled = false;
+            }
+        }
+
+        // 获取激励话语
+        function getMotivationalQuotes(mode) {
+            // 上班打卡的激励话语
+            const checkinQuotes = [
+                "今天又是充满活力的一天，加油！",
+                "新的一天，新的开始，您将创造更多价值！",
+                "早安！今天的您比昨天更出色！",
+                "每一天都是新的机会，相信自己能做得更好！",
+                "工作是一种享受，愿您今天工作愉快！",
+                "积极的心态是成功的第一步，今天一定会很棒！",
+                "高效工作，快乐生活，祝您今天工作顺利！",
+                "您的努力终将绽放成美丽的花朵，继续加油！"
+            ];
+            
+            // 下班打卡的激励话语
+            const checkoutQuotes = [
+                "辛苦了！今天的付出将成就明天的收获。",
+                "完美的一天！好好休息，为明天充电！",
+                "今天的努力已经为未来播下了种子，请放心休息！",
+                "工作告一段落，是时候享受属于自己的时光了！",
+                "感谢您今天的辛勤付出，祝您有个愉快的夜晚！",
+                "再忙也别忘了享受生活，祝您度过美好的时光！",
+                "今天的任务已完成，请放松心情，享受生活！",
+                "成功是一点一滴积累的，您今天又向前迈进了一步！"
+            ];
+            
+            return mode === 'checkin' ? checkinQuotes : checkoutQuotes;
+        }
+
+        // 显示激励话语模态框
+        function showMotivationalModal(mode) {
+            // 获取模态框元素
+            const modal = document.getElementById('quote-modal');
+            const modalContainer = document.getElementById('modal-container');
+            const modalTitle = document.getElementById('modal-title');
+            const modalQuote = document.getElementById('modal-quote');
+            const modalButton = document.getElementById('modal-button');
+            const checkinIcon = document.getElementById('checkin-icon');
+            const checkoutIcon = document.getElementById('checkout-icon');
+            
+            // 设置模态框样式类
+            modalContainer.className = 'modal-container';
+            modalContainer.classList.add(mode === 'checkin' ? 'checkin' : 'checkout');
+            
+            // 显示相应的图标
+            checkinIcon.style.display = mode === 'checkin' ? 'inline-block' : 'none';
+            checkoutIcon.style.display = mode === 'checkin' ? 'none' : 'inline-block';
+            
+            // 获取随机激励话语
+            const quotes = getMotivationalQuotes(mode);
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            
+            // 设置模态框内容
+            modalTitle.textContent = mode === 'checkin' ? '上班打卡成功' : '下班打卡成功';
+            modalQuote.textContent = randomQuote;
+            modalButton.textContent = mode === 'checkin' ? '开始工作' : '下班喽';
+            
+            // 显示模态框并添加动画
+            modal.style.display = 'flex';
+            
+            // 绑定按钮点击事件
+            modalButton.onclick = function() {
+                modal.style.opacity = '0';
+                setTimeout(() => {
+                    modal.style.display = 'none';
+                    modal.style.opacity = '1';
+                }, 300);
+            };
+            
+            // 点击模态框背景也可以关闭
+            modal.onclick = function(event) {
+                if (event.target === modal) {
+                    modal.style.opacity = '0';
+                    setTimeout(() => {
+                        modal.style.display = 'none';
+                        modal.style.opacity = '1';
+                    }, 300);
+                }
+            };
+        }
+
+        // 刷新打卡记录
+        function refreshAttendanceRecords() {
+            fetch('/attendance/get_attendance_records')
+                .then(response => response.json())
+                .then(data => {
+                    const recordsList = document.getElementById('records-list');
+                    
+                    if (data.records && data.records.length > 0) {
+                        let recordsHtml = '';
+                        
+                        data.records.forEach(record => {
+                            recordsHtml += `
+                                <div class="record-item">
+                                    <div class="record-date">${record.date}</div>
+                                    <div class="record-time">
+                                        <span class="time-label">上班时间:</span>
+                                        <span class="time-value">${record.check_in || '未打卡'}</span>
+                                    </div>
+                                    <div class="record-time">
+                                        <span class="time-label">下班时间:</span>
+                                        <span class="time-value">${record.check_out || '未打卡'}</span>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        
+                        recordsList.innerHTML = recordsHtml;
+                    } else {
+                        recordsList.innerHTML = '<div class="no-record">暂无打卡记录</div>';
+                    }
+                })
+                .catch(error => {
+                    console.error('获取打卡记录失败:', error);
+                });
+        }
+
+        // 更新状态显示
+        function updateStatus(message, isError = false, isSuccess = false) {
+            statusElement.textContent = message;
+            statusElement.className = 'status';
+            
+            if (isError) {
+                statusElement.classList.add('error-status');
+            } else if (isSuccess) {
+                statusElement.classList.add('success-status');
+            }
+        }
+
+        // 显示人脸验证结果
+        function showVerificationResults(data) {
+            const matchResults = data.match_results || [];
+            
+            if (matchResults.length > 0) {
+                // 构建匹配结果HTML
+                let matchHtml = '';
+                
+                if (data.success) {
+                    // 成功匹配
+                    matchHtml = `
+                        <div style="margin-top: 15px; padding: 10px; background-color: #f8f9fa; border-radius: 4px; border: 1px solid #dee2e6;">
+                            <h3 style="margin: 0 0 15px 0; color: #2c3e50; font-size: 1.1rem; text-align: center;">人脸匹配成功</h3>
+                            <div style="display: flex; flex-direction: column; gap: 8px;">`;
+                            
+                    // 显示打卡选项并重置按钮状态
+                    attendanceOptions.style.display = 'block';
+                    checkinButton.disabled = false;
+                    checkoutButton.disabled = false;
+                } else {
+                    // 匹配失败但检测到了人脸
+                    matchHtml = `
+                        <div style="margin-top: 15px; padding: 10px; background-color: #fff8f8; border-radius: 4px; border: 1px solid #f8d7da;">
+                            <h3 style="margin: 0 0 15px 0; color: #dc3545; font-size: 1.1rem; text-align: center;">人脸匹配失败</h3>
+                            <p style="color: #dc3545; text-align: center; margin-bottom: 15px; font-weight: 500;">${data.message || '人脸识别失败'}</p>
+                            <div style="display: flex; flex-direction: column; gap: 8px;">`;
+                }
+                
+                // 添加每个特征向量的匹配结果
+                matchResults.forEach(result => {
+                    const matchClass = result.match ? 'success' : 'failed';
+                    const matchIcon = result.match ? 
+                        '<span style="width: 20px; height: 20px; display: flex; justify-content: center; align-items: center; border-radius: 50%; background-color: #48bb78; color: white; margin-right: 8px; font-weight: bold;">✓</span>' : 
+                        '<span style="width: 20px; height: 20px; display: flex; justify-content: center; align-items: center; border-radius: 50%; background-color: #f56565; color: white; margin-right: 8px; font-weight: bold;">✗</span>';
+                    const bgColor = result.match ? '#f0fff4' : '#fff5f5';
+                    const borderColor = result.match ? '#c6f6d5' : '#fed7d7';
+                    const percentColor = result.match ? '#2f855a' : '#c53030';
+                    
+                    matchHtml += `
+                        <div style="display: flex; align-items: center; padding: 5px; border-radius: 4px; background-color: ${bgColor}; border: 1px solid ${borderColor};">
+                            ${matchIcon}
+                            <span style="flex: 1; font-size: 0.9rem; color: #2c3e50;">${result.vector || "特征向量"}</span>
+                            <div style="width: 100px; height: 8px; background-color: #eee; border-radius: 4px; overflow: hidden; margin: 0 10px;">
+                                <div style="height: 100%; width: ${result.similarity}%; background-color: ${result.match ? '#3498db' : '#f56565'}; border-radius: 4px;"></div>
+                            </div>
+                            <span style="width: 45px; text-align: right; font-size: 0.85rem; font-weight: 500; color: ${percentColor};">${result.similarity}%</span>
+                        </div>`;
+                });
+                
+                matchHtml += `
+                            </div>
+                            <p style="margin-top: 10px; text-align: center; font-size: 0.85rem; color: #6c757d;">需要至少一个特征向量匹配成功才能打卡</p>
+                        </div>`;
+                
+                // 显示结果
+                cameraInfo.innerHTML = matchHtml;
+            } else if (!data.success) {
+                // 没有匹配结果且失败 - 检查是否是因为未检测到人脸
+                const isNoFaceDetected = data.message && data.message.includes('未检测到人脸');
+                
+                if (isNoFaceDetected) {
+                    // 未检测到人脸的情况
+                    const noFaceHtml = `
+                        <div style="margin-top: 15px; padding: 10px; background-color: #fff8f8; border-radius: 4px; border: 1px solid #f8d7da;">
+                            <h3 style="margin: 0 0 15px 0; color: #dc3545; font-size: 1.1rem; text-align: center;">未检测到人脸</h3>
+                            <p style="color: #dc3545; text-align: center; margin-bottom: 15px; font-weight: 500;">请确保您的脸部在摄像头视野内并保持良好光线</p>
+                            <div style="font-size: 0.9rem; color: #666; text-align: center; margin: 15px 0;">
+                                采集的图像已保存到您的数据目录，可联系管理员查看问题
+                            </div>
+                        </div>`;
+                    cameraInfo.innerHTML = noFaceHtml;
+                } else {
+                    // 其他错误情况
+                    const errorHtml = `
+                        <div style="margin-top: 15px; padding: 10px; background-color: #fff8f8; border-radius: 4px; border: 1px solid #f8d7da;">
+                            <h3 style="margin: 0 0 15px 0; color: #dc3545; font-size: 1.1rem; text-align: center;">人脸匹配失败</h3>
+                            <p style="color: #dc3545; text-align: center; margin-bottom: 15px; font-weight: 500;">${data.message || '人脸识别失败'}</p>
+                            <div style="font-size: 0.9rem; color: #666; text-align: center; margin: 15px 0;">
+                                采集的图像已保存到您的数据目录，可联系管理员查看问题
+                            </div>
+                        </div>`;
+                    cameraInfo.innerHTML = errorHtml;
+                }
+            }
+        }
+
+        // 停止摄像头
+        async function stopCamera(updateUI = true) {
+            // 停止帧处理
+            if (frameProcessingInterval) {
+                clearInterval(frameProcessingInterval);
+                frameProcessingInterval = null;
+            }
+            
+            // 释放视频流
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            
+            // 清除视频源
+            if (videoElement && videoElement.srcObject) {
+                videoElement.srcObject = null;
+            }
+            
+            // 通知服务器停止摄像头会话
+            if (cameraId) {
+                try {
+                    await fetch('/attendance/stop_attendance_camera', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            camera_id: cameraId
+                        })
+                    });
+                } catch (error) {
+                    console.error('停止摄像头会话失败:', error);
+                }
+            }
+            
+            if (updateUI) {
+                // 隐藏视频区域相关元素
+                videoFeed.style.display = 'none';
+                loadingSpinner.style.display = 'none';
+                
+                // 更新按钮和状态
+                resetCameraButtons();
+            }
+            
+            // 标记摄像头已停止
+            cameraActive = false;
+        }
+
+        // 显示摄像头等待画面
+        function showCameraWaiting(message, submessage = '', isError = false) {
+            // 隐藏其他元素
+            videoFeed.style.display = 'none';
+            loadingSpinner.style.display = 'none';
+            cameraInfo.style.display = 'none';
+            
+            // 更新等待画面消息
+            const waitingMessage = document.getElementById('waiting-message');
+            const waitingSubmessage = document.getElementById('waiting-submessage');
+            const cameraWaiting = document.getElementById('camera-waiting');
+            
+            waitingMessage.textContent = message;
+            waitingSubmessage.textContent = submessage;
+            
+            // 如果是错误信息，添加错误样式
+            if (isError) {
+                waitingMessage.style.color = 'var(--danger-color)';
+                waitingSubmessage.style.color = 'var(--danger-color)';
+            } else {
+                waitingMessage.style.color = '';
+                waitingSubmessage.style.color = '';
+            }
+            
+            // 显示等待画面
+            cameraWaiting.style.display = 'flex';
+        }
+        
+        // 隐藏摄像头等待画面
+        function hideCameraWaiting() {
+            const cameraWaiting = document.getElementById('camera-waiting');
+            if (cameraWaiting) {
+                cameraWaiting.style.display = 'none';
+            }
+        }
+
+        // 视频帧加载事件
+        videoFeed.addEventListener('load', function() {
+            // 视频帧加载成功，隐藏加载动画
+            loadingSpinner.style.display = 'none';
+            hideCameraWaiting();
+            videoFeed.style.display = 'block';
+        });
+        
+        // 视频帧加载错误事件
+        videoFeed.addEventListener('error', function(event) {
+            // 仅记录错误，不做其他处理，避免额外的API调用
+            console.error('视频帧加载失败', event);
+        });
+
+        // 显示采集视频流
+        function displayCollectionStream() {
+            if (!collectionActive || !videoStream) return;
+            
+            // 定期更新视频预览
+            const collectionVideoFeed = document.getElementById('collection-video-feed');
+            
+            function updatePreview() {
+                if (!collectionActive) return;
+                
+                // 在画布上绘制当前视频帧
+                canvasContext.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+                
+                // 获取帧的Base64编码
+                const frameDataUrl = canvasElement.toDataURL('image/jpeg', 0.8);
+                
+                // 显示预览
+                collectionVideoFeed.src = frameDataUrl;
+                collectionVideoFeed.style.display = 'block';
+                
+                // 继续更新
+                requestAnimationFrame(updatePreview);
+            }
+            
+            // 开始更新预览
+            updatePreview();
+        }
+
+        // 清理旧的临时文件
+        function cleanupOldTempFiles() {
+            fetch('/attendance/cleanup_old_temp_files', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    console.log('过期临时文件已清理');
+                }
+            })
+            .catch(error => {
+                console.error('清理过期临时文件失败:', error);
+            });
+        }
+
+        // 页面初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 添加Font Awesome (如果页面还没有)
+            if (!document.getElementById('font-awesome-css')) {
+                const link = document.createElement('link');
+                link.id = 'font-awesome-css';
+                link.rel = 'stylesheet';
+                link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css';
+                document.head.appendChild(link);
+            }
+            
+            // 绑定采集按钮事件
+            document.getElementById('start-collection-button').addEventListener('click', startCollection);
+            document.getElementById('stop-collection-button').addEventListener('click', stopCollection);
+            
+            // 绑定原有按钮事件
+            startCameraButton.addEventListener('click', function() {
+                if (cameraActive) {
+                    // 如果摄像头已开启，此按钮用于拍照
+                    capturePhoto();
+                } else if (startCameraButton.textContent === '重新开始') {
+                    // 如果是"重新开始"按钮，重置界面
+                    resetCameraButtons();
+                    cameraInfo.textContent = '点击下方按钮进行人脸采集';
+                    cameraInfo.style.display = 'block';
+                    attendanceOptions.style.display = 'none';
+                    faceVerified = false;
+                    updateStatus("已重置，请重新开始");
+                } else {
+                    // 否则启动摄像头
+                    startCamera();
+                }
+            });
+            
+            cancelButton.addEventListener('click', cancelCamera);
+            checkinButton.addEventListener('click', () => performAttendance('checkin'));
+            checkoutButton.addEventListener('click', () => performAttendance('checkout'));
+            
+            // 检查特征向量
+            checkFaceEncodings();
+            
+            // 刷新打卡记录
+            refreshAttendanceRecords();
+            
+            // 初始化视频元素
+            setupVideoElement();
+            
+            // 页面加载时自动清理过期临时文件
+            cleanupOldTempFiles();
+        });
+        
+        // 检查是否已有特征向量
+        function checkFaceEncodings() {
+            fetch('/attendance/check_face_encodings')
+                .then(response => response.json())
+                .then(data => {
+                    const featurePanel = document.getElementById('feature-collection-panel');
+                    const attendancePanel = document.querySelector('.detection-section');
+                    
+                    if (data.has_encodings) {
+                        // 已有特征向量
+                        hasFeatures = true;
+                        
+                        // 隐藏采集面板，显示正常打卡界面
+                        if (featurePanel) featurePanel.style.display = 'none';
+                        if (attendancePanel) attendancePanel.style.display = 'block';
+                    } else {
+                        // 没有特征向量，显示采集面板
+                        hasFeatures = false;
+                        
+                        // 显示采集面板，隐藏正常打卡界面
+                        if (featurePanel) featurePanel.style.display = 'block';
+                        if (attendancePanel) attendancePanel.style.display = 'none';
+                        
+                        // 显示提醒消息
+                        updateStatus('请先完成人脸特征采集', true);
+                    }
+                })
+                .catch(error => {
+                    console.error('检查特征向量失败:', error);
+                });
+        }
+
+        // 发送采集的帧到服务器
+        async function sendCollectionFrame(frameData) {
+            try {
+                const response = await fetch('/attendance/collect_frame', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        frame: frameData
+                    })
+                });
+                
+                if (!response.ok) {
+                    console.error('发送帧失败');
+                    return;
+                }
+                
+                // 处理响应
+                const data = await response.json();
+                if (data.status === 'success') {
+                    const statusMessage = data.message || '正在分析人脸...';
+                    const facesCount = data.faces_count || 0;
+                    
+                    // 更新状态栏中的详细信息
+                    updateCollectionStatus(
+                        (collectionFrames.length / maxCollectionFrames) * 100,
+                        facesCount,
+                        collectionFrames.length,
+                        statusMessage
+                    );
+                    
+                    // 更新主状态
+                    updateStatus('正在采集人脸特征...', false);
+
+                    // 如果检测到人脸，显示引导框
+                    if (facesCount > 0) {
+                        document.getElementById('face-guide-overlay').style.display = 'block';
+                    }
+                }
+            } catch (error) {
+                console.error('发送帧失败:', error);
+            }
+        }
+
+        // 开始采集人脸特征
+        async function startCollection() {
+            if (collectionActive) return;
+            
+            // 重置采集状态
+            collectionFrames = [];
+            
+            try {
+                // 更新UI
+                document.getElementById('start-collection-button').style.display = 'none';
+                document.getElementById('stop-collection-button').style.display = 'inline-block';
+                document.getElementById('collection-message').textContent = '请保持面部在摄像头视野内，表情自然';
+                
+                // 显示并初始化状态栏详情
+                updateCollectionStatus(0, 0, 0, '准备开始采集...');
+                
+                // 更新主状态栏
+                updateStatus('正在初始化摄像头...', false);
+                
+                // 设置视频元素
+                setupVideoElement();
+                
+                // 获取用户摄像头权限
+                const constraints = {
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    }
+                };
+                
+                videoStream = await navigator.mediaDevices.getUserMedia(constraints);
+                videoElement.srcObject = videoStream;
+                
+                // 等待视频元素加载完成
+                await new Promise(resolve => {
+                    videoElement.onloadedmetadata = () => {
+                        resolve();
+                    };
+                });
+                
+                // 设置画布尺寸与视频一致
+                canvasElement.width = videoElement.videoWidth;
+                canvasElement.height = videoElement.videoHeight;
+                
+                // 开始采集帧
+                collectionActive = true;
+                
+                // 开始定期采集帧
+                collectionInterval = setInterval(() => {
+                    if (collectionFrames.length >= maxCollectionFrames) {
+                        // 已采集足够的帧，停止采集
+                        stopCollection();
+                        return;
+                    }
+                    
+                    // 在画布上绘制当前视频帧
+                    canvasContext.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+                    
+                    // 获取帧的Base64编码
+                    const frameDataUrl = canvasElement.toDataURL('image/jpeg', 0.8);
+                    
+                    // 存储帧
+                    collectionFrames.push(frameDataUrl);
+                    
+                    // 向服务器发送帧
+                    sendCollectionFrame(frameDataUrl);
+                    
+                }, 500); // 每500ms采集一帧
+                
+                // 显示采集视频流
+                displayCollectionStream();
+                
+            } catch (error) {
+                console.error('启动采集失败:', error);
+                updateStatus('启动摄像头失败：' + error.message, true);
+                hideCollectionStatus();
+                
+                // 重置按钮状态
+                document.getElementById('start-collection-button').style.display = 'inline-block';
+                document.getElementById('stop-collection-button').style.display = 'none';
+            }
+        }
+
+        // 停止采集 - 保留最后一帧防止黑屏
+        async function stopCollection() {
+            // 停止定时器
+            if (collectionInterval) {
+                clearInterval(collectionInterval);
+                collectionInterval = null;
+            }
+            
+            // 停止人脸引导框显示
+            document.getElementById('face-guide-overlay').style.display = 'none';
+            
+            // 保存最后一帧为静态图像
+            const collectionVideoFeed = document.getElementById('collection-video-feed');
+            const lastFrame = collectionVideoFeed.src;
+            
+            // 停止视频流但保留最后一帧显示
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            
+            // 更新UI
+            updateStatus('正在处理人脸特征数据...', false);
+            
+            // 更新状态栏详情
+            updateCollectionStatus(100, document.getElementById('status-face-count').textContent, 
+                                  collectionFrames.length, '正在生成人脸特征，请稍候...');
+            
+            // 如果没有足够的帧
+            if (collectionFrames.length < 5) {
+                updateStatus('采集的帧数不足，请重新采集', true);
+                hideCollectionStatus();
+                
+                // 重置按钮状态
+                document.getElementById('start-collection-button').style.display = 'inline-block';
+                document.getElementById('stop-collection-button').style.display = 'none';
+                collectionActive = false;
+                return;
+            }
+            
+            try {
+                // 添加处理中的动画效果
+                const progressBar = document.getElementById('status-progress-bar');
+                progressBar.style.background = 'linear-gradient(90deg, #2196F3, #03a9f4)';
+                progressBar.style.backgroundSize = '200% 100%';
+                progressBar.style.animation = 'progress-animation 2s linear infinite';
+                
+                // 添加CSS动画
+                if (!document.getElementById('progress-animation-style')) {
+                    const style = document.createElement('style');
+                    style.id = 'progress-animation-style';
+                    style.textContent = `
+                        @keyframes progress-animation {
+                            0% { background-position: 100% 0; }
+                            100% { background-position: 0 0; }
+                        }
+                        @keyframes pulse {
+                            0% { opacity: 0.6; }
+                            50% { opacity: 1; }
+                            100% { opacity: 0.6; }
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+                
+                // 显示处理中状态
+                document.getElementById('collection-info').innerHTML = '<div style="display: inline-block; background-color: #f0f4ff; padding: 8px 16px; border-radius: 20px; color: #0056b3;"><i class="fas fa-cog fa-spin" style="margin-right: 8px;"></i>正在处理采集数据...</div>';
+                
+                // 发送请求处理采集数据
+                const response = await fetch('/attendance/process_collected_frames', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        total_frames: collectionFrames.length
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('处理采集数据失败');
+                }
+                
+                // 开始查询生成进度
+                checkGenerationProgress();
+                
+            } catch (error) {
+                console.error('处理采集数据失败:', error);
+                updateStatus('处理数据失败: ' + error.message, true);
+                
+                // 恢复按钮状态
+                document.getElementById('start-collection-button').style.display = 'inline-block';
+                document.getElementById('stop-collection-button').style.display = 'none';
+            }
+            
+            collectionActive = false;
+        }
+
+        // 查询特征生成进度
+        function checkGenerationProgress() {
+            let progressInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/attendance/check_generation_progress');
+                    const data = await response.json();
+                    
+                    if (data.status === 'error') {
+                        clearInterval(progressInterval);
+                        updateStatus('特征生成失败: ' + data.message, true);
+                        hideCollectionStatus();
+                        
+                        // 恢复按钮状态
+                        document.getElementById('start-collection-button').style.display = 'inline-block';
+                        document.getElementById('stop-collection-button').style.display = 'none';
+                        return;
+                    }
+                    
+                    // 更新进度
+                    updateCollectionStatus(data.progress, 
+                                          document.getElementById('status-face-count').textContent,
+                                          collectionFrames.length,
+                                          data.message || '正在处理...');
+                    
+                    // 同步更新主状态栏
+                    updateStatus('特征生成中: ' + Math.round(data.progress) + '%', false);
+                    
+                    // 检查是否完成
+                    if (data.completed) {
+                        clearInterval(progressInterval);
+                        
+                        // 移除动画
+                        const progressBar = document.getElementById('status-progress-bar');
+                        progressBar.style.animation = 'none';
+                        progressBar.style.background = 'linear-gradient(90deg, #4caf50, #8bc34a)';
+                        
+                        // 显示成功信息
+                        updateStatus('人脸特征已生成成功', false, true);
+                        updateCollectionStatus(100, 
+                                              document.getElementById('status-face-count').textContent,
+                                              collectionFrames.length,
+                                              '处理完成，所有临时图像已删除');
+                        
+                        // 清理临时文件
+                        try {
+                            updateStatus('正在清理临时文件...', false);
+                            
+                            const cleanupResponse = await fetch('/attendance/cleanup_temp_files', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                }
+                            });
+                            
+                            const cleanupData = await cleanupResponse.json();
+                            
+                            if (cleanupData.status === 'success') {
+                                console.log('临时文件清理完成');
+                                updateStatus('临时文件清理完成：已删除所有临时图像和原始图像', false, true);
+                            } else {
+                                console.warn('临时文件清理警告:', cleanupData.message);
+                            }
+                        } catch (error) {
+                            console.error('清理临时文件失败:', error);
+                        }
+                        
+                        // 更新按钮状态
+                        document.getElementById('start-collection-button').style.display = 'inline-block';
+                        document.getElementById('start-collection-button').textContent = '重新采集';
+                        document.getElementById('stop-collection-button').style.display = 'none';
+                        
+                        // 更新特征状态
+                        hasFeatures = true;
+                        
+                        // 延迟关闭采集面板，显示正常打卡界面
+                        setTimeout(() => {
+                            document.getElementById('feature-collection-panel').style.display = 'none';
+                            document.querySelector('.detection-section').style.display = 'block';
+                            updateStatus('人脸特征已生成，现在可以使用人脸打卡', false, true);
+                            hideCollectionStatus();
+                        }, 3000);
+                    }
+                    
+                } catch (error) {
+                    console.error('查询进度失败:', error);
+                }
+            }, 1000);
+        }
+
+        // 更新采集进度显示
+        function updateCollectionProgress(percent) {
+            const progressBar = document.getElementById('collection-progress-bar');
+            const progressText = document.getElementById('collection-progress-text');
+            
+            // 确保百分比在0-100之间
+            const safePercent = Math.min(100, Math.max(0, percent));
+            
+            // 更新进度条和文本
+            progressBar.style.width = safePercent + '%';
+            progressText.textContent = Math.round(safePercent) + '%';
+        }
+
+        // 页面关闭时停止摄像头
+        window.addEventListener('beforeunload', () => {
+            if (cameraActive) {
+                // 只清理资源，不发送API请求
+                if (frameProcessingInterval) {
+                    clearInterval(frameProcessingInterval);
+                }
+                
+                if (videoStream) {
+                    videoStream.getTracks().forEach(track => track.stop());
+                }
+            }
+        });
+
+        // 清除匹配结果 - 简化函数
+        function clearMatchResults() {
+            if (cameraInfo) {
+                cameraInfo.innerHTML = '';
+                cameraInfo.textContent = '点击下方按钮进行人脸采集';
+                cameraInfo.style.display = 'block';
+            }
+            
+            // 重置按钮状态
+            if (startCameraButton) {
+                startCameraButton.disabled = false;
+            }
+            
+            // 隐藏打卡选项
+            if (attendanceOptions) {
+                attendanceOptions.style.display = 'none';
+            }
+        }
+
+        // 更新状态显示
+        function updateStatus(message, isError = false, isSuccess = false) {
+            statusElement.textContent = message;
+            statusElement.className = 'status';
+            
+            if (isError) {
+                statusElement.classList.add('error-status');
+            } else if (isSuccess) {
+                statusElement.classList.add('success-status');
+            }
+        }
+
+        // 更新采集状态详情
+        function updateCollectionStatus(progress, faceCount, frameCount, message) {
+            // 显示详细状态区域
+            document.getElementById('collection-detail-status').style.display = 'block';
+            
+            // 更新进度条
+            const progressBar = document.getElementById('status-progress-bar');
+            const progressText = document.getElementById('status-progress-text');
+            
+            // 确保百分比在0-100之间
+            const safePercent = Math.min(100, Math.max(0, progress));
+            
+            // 更新进度条和文本
+            progressBar.style.width = safePercent + '%';
+            progressText.textContent = Math.round(safePercent) + '%';
+            
+            // 更新人脸和帧数
+            document.getElementById('status-face-count').textContent = faceCount;
+            document.getElementById('status-frame-count').textContent = frameCount;
+            
+            // 更新消息
+            if (message) {
+                document.getElementById('status-message').textContent = message;
+            }
+        }
+
+        // 隐藏采集状态详情
+        function hideCollectionStatus() {
+            document.getElementById('collection-detail-status').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
+{% endblock %} 

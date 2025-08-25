@@ -1,0 +1,24 @@
+{
+  "xgl": {
+    "password": "e43642d1bfe85b5f189931b78666ca9ffa561e342c10d57269322e704cf07462",
+    "created_at": 1743149583.9275837,
+    "last_login": 1756134831.915312
+  },
+  "test": {
+    "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
+    "created_at": 1743149583.9334908,
+    "last_login": 1747131409.568377
+  },
+  "admin": {
+    "password": "5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5",
+    "created_at": 1743230658.5179,
+    "last_login": 1747543875.207497,
+    "is_admin": true
+  },
+  "cjx": {
+    "password": "5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5",
+    "created_at": 1743330008.841748,
+    "last_login": 1745548671.062887,
+    "is_admin": false
+  }
+}

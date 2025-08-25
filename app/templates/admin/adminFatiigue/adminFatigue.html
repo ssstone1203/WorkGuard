@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}管理员疲劳分析 - YOLOv8 关键点检测{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('fatigue.serve_adminFatigue_css') }}">
+<style>
+    /* 修复标签页切换样式 */
+    .analysis-tabs {
+        position: relative;
+        display: flex;
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 5px;
+        margin-bottom: 25px;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        /* 添加默认值 */
+        --slider-left: 5px;
+        --slider-width: calc(50% - 5px);
+    }
+    
+    .analysis-tabs .tab {
+        padding: 12px 20px;
+        cursor: pointer;
+        border-radius: 6px;
+        transition: all 0.3s ease;
+        font-weight: 500;
+        text-align: center;
+        flex: 1;
+        z-index: 1;
+        position: relative;
+    }
+    
+    .analysis-tabs .tab:hover {
+        color: #a28c60;
+    }
+    
+    .analysis-tabs .tab.active {
+        color: #5d5240;
+    }
+    
+    .analysis-tabs::before {
+        content: "";
+        position: absolute;
+        left: var(--slider-left, 5px);
+        top: 5px;
+        bottom: 5px;
+        width: var(--slider-width, calc(50% - 5px));
+        background: linear-gradient(135deg, #d4c7a9 0%, #e6dcc8 100%);
+        border-radius: 6px;
+        transition: all 0.3s ease;
+        z-index: 0;
+    }
+    
+    /* 环境数据表格 */
+    .env-data-table-container {
+        margin-top: 30px;
+        background-color: #f5f9f5;
+        border: 1px solid rgba(61, 139, 64, 0.2);
+        border-radius: 10px;
+        padding: 15px;
+    }
+    
+    .env-data-title {
+        color: #3d8b40;
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px dashed rgba(0, 0, 0, 0.1);
+    }
+    
+    /* 模式标识 */
+    .mode-indicator {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-bottom: 15px;
+    }
+    
+    .mode-indicator.demo {
+        background-color: #e3f2fd;
+        color: #1565c0;
+        border: 1px solid rgba(21, 101, 192, 0.2);
+    }
+    
+    .mode-indicator.focus {
+        background-color: #f0f5e0;
+        color: #558b2f;
+        border: 1px solid rgba(85, 139, 47, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-header">
+        <h1 class="admin-title">管理员疲劳分析</h1>
+        <a href="{{ url_for('main.dashboard') }}" class="back-button">返回仪表盘</a>
+    </div>
+
+    <div class="user-container">
+        <!-- 用户筛选区域 -->
+        <div class="users-filter">
+            <div class="users-filter-title">选择用户</div>
+            <input type="text" class="users-filter-input" id="user-search" placeholder="搜索用户名...">
+            
+            <div class="users-list" id="users-list">
+                {% if users %}
+                    {% for user in users %}
+                        <div class="user-item" data-username="{{ user.username }}">
+                            <div class="user-item-avatar">{{ user.username[0].upper() }}</div>
+                            <div class="user-item-name">{{ user.username }}</div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-message">暂无用户数据</div>
+                {% endif %}
+            </div>
+            
+            <div class="users-filter-actions">
+                <div class="users-count">共 {{ users|length if users else 0 }} 名用户</div>
+            </div>
+        </div>
+
+        <!-- 用户会话区域 -->
+        <div id="sessions-container" style="display: none;">
+            <div class="user-section">
+                <div class="user-header">
+                    <div class="user-name" id="selected-username">请选择用户</div>
+                    <div class="user-badges">
+                        <div class="user-badge" id="sessions-count">0个会话</div>
+                    </div>
+                </div>
+                <div class="session-grid" id="sessions-grid">
+                    <!-- 会话卡片将动态填充 -->
+                </div>
+            </div>
+
+            <div class="data-analysis-container" id="data-analysis-container" style="display: none;">
+                <div class="analysis-tabs">
+                    <div class="tab active" data-tab="realtime-data">实时数据</div>
+                    <div class="tab" data-tab="chart-data">图表</div>
+                </div>
+
+                <div class="loading-overlay">
+                    <div class="spinner"></div>
+                    <div class="loading-text">加载数据中...</div>
+                </div>
+
+                <div class="tab-content active" id="realtime-data">
+                    <!-- 模式指示器 -->
+                    <div id="mode-indicator" style="display: none;"></div>
+                    
+                    <!-- 主数据表格 -->
+                    <div class="data-table-container">
+                        <table class="data-table" id="main-data-table">
+                            <thead>
+                                <tr id="main-table-header">
+                                    <th>帧索引</th>
+                                    <th>时间戳</th>
+                                    <th>EAR值</th>
+                                    <th>MAR值</th>
+                                    <th>疲劳指数</th>
+                                    <th>心率(次/min)</th>
+                                    <th>呼吸频率(次/min)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="data-table-body">
+                                <!-- 数据行将在这里动态插入 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 环境数据表格 - 专注模式使用 -->
+                    <div class="env-data-table-container" id="env-data-container" style="display: none;">
+                        <h3 class="env-data-title">环境数据</h3>
+                        <div class="data-table-wrapper">
+                            <table class="data-table" id="env-data-table">
+                                <thead>
+                                    <tr>
+                                        <th>帧索引</th>
+                                        <th>时间戳</th>
+                                        <th>烟雾浓度(ppm)</th>
+                                        <th>有害气体(ppm)</th>
+                                        <th>湿度(%)</th>
+                                        <th>温度(℃)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="env-table-body">
+                                    <!-- 环境数据行将在这里动态插入 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="chart-data">
+                    <div class="chart-options">
+                        <div class="metric-selector">
+                            <label for="metric-select">选择指标:</label>
+                            <select id="metric-select">
+                                <option value="fatigue_value">疲劳指数</option>
+                                <option value="ear">EAR值</option>
+                                <option value="mar">MAR值</option>
+                                <option value="heart_rate">心率</option>
+                                <option value="breathing_rate">呼吸频率</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="data-chart"></canvas>
+                    </div>
+                    
+                    <!-- 专注模式环境数据图表容器 -->
+                    <div id="env-chart-container" style="display: none; margin-top: 30px;">
+                        <h3 class="env-chart-title">环境数据</h3>
+                        <div class="chart-options">
+                            <div class="metric-selector">
+                                <label for="env-metric-select">选择环境指标:</label>
+                                <select id="env-metric-select">
+                                    <option value="temperature">温度</option>
+                                    <option value="humidity">湿度</option>
+                                    <option value="ppm0">烟雾浓度</option>
+                                    <option value="ppm1">有害气体</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="env-data-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 空状态 -->
+        <div class="empty-state" id="empty-state" style="display: none;">
+            <div class="empty-icon">📊</div>
+            <h2>暂无检测数据</h2>
+            <p>该用户当前没有任何实时检测数据。</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script src="{{ url_for('fatigue.serve_adminFatigue_js') }}"></script>
+{% endblock %}

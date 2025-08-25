@@ -1,0 +1,10 @@
+/**index.wxss**/
+page {
+  height: 100vh;
+  width: 100vw;
+}
+
+web-view {
+  width: 100%;
+  height: 100%;
+} 
